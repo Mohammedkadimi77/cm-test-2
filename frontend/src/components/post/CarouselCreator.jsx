@@ -4,9 +4,13 @@ import { Plus, Trash2, Image, ChevronLeft, ChevronRight, GripVertical } from "lu
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
+import { useToast } from "@/components/ui/use-toast";
+import { getFormatConfig } from "@/lib/post-constraints";
+import { validateMediaFile } from "@/lib/media-validation";
 
-export default function CarouselCreator({ slides, onSlidesChange }) {
+export default function CarouselCreator({ slides, onSlidesChange, postFormat = "carousel" }) {
   const [previewIndex, setPreviewIndex] = useState(0);
+  const { toast } = useToast();
 
   const addSlide = () => {
     onSlidesChange([...slides, { image_url: "", caption: "" }]);
@@ -25,6 +29,13 @@ export default function CarouselCreator({ slides, onSlidesChange }) {
   };
 
   const handleImageUpload = async (index, file) => {
+    const formatConfig = getFormatConfig(postFormat);
+    const validation = await validateMediaFile({ file, formatConfig, isPdfFormat: false });
+    if (!validation.valid) {
+      toast({ title: "Image invalide", description: validation.message, variant: "destructive" });
+      return;
+    }
+
     const { file_url } = await appClient.integrations.Core.UploadFile({ file });
     updateSlide(index, "image_url", file_url);
   };

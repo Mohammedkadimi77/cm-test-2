@@ -142,9 +142,39 @@ export default function Studio() {
   }, [filteredPostsByStatus, isInstagram, instagramTab]);
 
   const queuePosts = useMemo(
-    () => posts.filter((post) => post.status === "draft" || !post.status),
-    [posts],
+    () => visiblePosts.filter((post) => post.status === "draft" || !post.status),
+    [visiblePosts],
   );
+
+  const isMobilePreview = previewMode === "mobile";
+
+  const renderPreviewShell = (children) => {
+    if (!isMobilePreview) {
+      return <div className="w-full">{children}</div>;
+    }
+
+    return (
+      <div className="mx-auto w-full max-w-[390px]">
+        <div className="relative rounded-[2.3rem] border-[6px] border-slate-900 bg-slate-900 p-2.5 shadow-[0_20px_50px_-22px_rgba(2,6,23,0.85)]">
+          <div className="absolute left-1/2 top-1.5 h-5 w-28 -translate-x-1/2 rounded-b-2xl bg-slate-900" />
+          <div className="overflow-hidden rounded-[1.7rem] bg-slate-50">
+            <div className="flex items-center justify-between bg-slate-100 px-4 pb-1 pt-2 text-[10px] font-semibold text-slate-600">
+              <span>9:41</span>
+              <div className="flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
+                <span className="h-1.5 w-1.5 rounded-full bg-slate-500" />
+                <span className="h-1.5 w-3.5 rounded-sm bg-slate-500" />
+              </div>
+            </div>
+            <div className="max-h-[72vh] overflow-y-auto p-2">{children}</div>
+            <div className="flex justify-center py-2">
+              <div className="h-1.5 w-24 rounded-full bg-slate-300" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const getPreviewComponentForPost = (post) => {
     const primaryPlatform = Array.isArray(post.platforms) && post.platforms.length > 0
@@ -227,7 +257,7 @@ Retourne un JSON avec:
         delete next[post.id];
         return next;
       });
-      toast({ title: "Post planifie", description: "Le post a ete envoye en planification." });
+      toast({ title: "Post planifie", description: "Le post a ete planifie pour cette plateforme." });
     } catch {
       toast({ title: "Erreur", description: "Impossible de planifier ce post.", variant: "destructive" });
     } finally {
@@ -247,7 +277,7 @@ Retourne un JSON avec:
         shares: Math.floor(Math.random() * 30),
       });
       queryClient.invalidateQueries({ queryKey: ["posts"] });
-      toast({ title: "Post publie", description: "Le post a ete publie immediatement." });
+      toast({ title: "Post publie", description: "Le post a ete publie pour cette plateforme." });
     } catch {
       toast({ title: "Erreur", description: "Impossible de publier ce post.", variant: "destructive" });
     } finally {
@@ -260,7 +290,7 @@ Retourne un JSON avec:
     try {
       await appClient.entities.Post.delete(post.id);
       queryClient.invalidateQueries({ queryKey: ["posts"] });
-      toast({ title: "Post supprime", description: "Le post a ete retire de la file d'attente." });
+      toast({ title: "Post supprime", description: "Le post a ete retire de la file d'attente de cette plateforme." });
     } catch {
       toast({ title: "Erreur", description: "Impossible de supprimer ce post.", variant: "destructive" });
     } finally {
@@ -295,83 +325,69 @@ Retourne un JSON avec:
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setMode("calendar")}
-                style={actionButtonStyle}
-                className={`rounded-xl border border-transparent ${
-                  mode === "calendar" ? "scale-[1.02]" : "opacity-80 hover:opacity-100"
-                }`}
-              >
-                <CalendarDays className="h-4 w-4" />
-                Calendrier
-              </button>
             </div>
           </div>
         </div>
 
-        {mode === "simulation" && (
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-5">
-            <div className="space-y-4 text-center">
-              <div>
-                <h3 className="text-sm font-bold text-foreground">1. Choisissez le type de post</h3>
-                <p className="text-xs text-muted-foreground">Plateforme active: {activePlatform}</p>
-              </div>
-
-              <div className="flex flex-wrap justify-center gap-2">
-                {platformCreateFormats.map((formatOption) => (
-                  <button
-                    key={formatOption.value}
-                    type="button"
-                    onClick={() => setSelectedCreateFormat(formatOption.value)}
-                    className={[
-                      "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all",
-                      selectedCreateFormat === formatOption.value
-                        ? "border-primary bg-primary text-white shadow-sm"
-                        : "border-border bg-muted/30 text-foreground hover:border-primary/50",
-                    ].join(" ")}
-                  >
-                    {formatOption.label}
-                  </button>
-                ))}
-              </div>
-
-              {selectedCreateFormat && (
-                <div className="mx-auto w-full max-w-xl rounded-xl border border-border bg-muted/20 p-3">
-                  <p className="mb-2 text-sm font-semibold text-foreground">2. Choisissez le mode de création</p>
-                  <div className="flex flex-wrap justify-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateFlowMode("post");
-                        setIsModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
-                    >
-                      <Plus className="h-4 w-4" />
-                      Post unique
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCreateFlowMode("strategy");
-                        setIsModalOpen(true);
-                      }}
-                      className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100"
-                    >
-                      <CalendarDays className="h-4 w-4" />
-                      Strategie
-                    </button>
-                  </div>
-                </div>
-              )}
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-5">
+          <div className="space-y-4 text-center">
+            <div>
+              <h3 className="text-sm font-bold text-foreground">1. Choisissez le type de post</h3>
+              <p className="text-xs text-muted-foreground">Plateforme active: {activePlatform}</p>
             </div>
-          </div>
-        )}
 
-        {mode === "simulation" ? (
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-6">
+            <div className="flex flex-wrap justify-center gap-2">
+              {platformCreateFormats.map((formatOption) => (
+                <button
+                  key={formatOption.value}
+                  type="button"
+                  onClick={() => setSelectedCreateFormat(formatOption.value)}
+                  className={[
+                    "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all",
+                    selectedCreateFormat === formatOption.value
+                      ? "border-primary bg-primary text-white shadow-sm"
+                      : "border-border bg-muted/30 text-foreground hover:border-primary/50",
+                  ].join(" ")}
+                >
+                  {formatOption.label}
+                </button>
+              ))}
+            </div>
+
+            {selectedCreateFormat && (
+              <div className="mx-auto w-full max-w-xl rounded-xl border border-border bg-muted/20 p-3">
+                <p className="mb-2 text-sm font-semibold text-foreground">2. Choisissez le mode de création</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreateFlowMode("post");
+                      setIsModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Post unique
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCreateFlowMode("strategy");
+                      setIsModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100"
+                  >
+                    <CalendarDays className="h-4 w-4" />
+                    Strategie
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-foreground">Simulation des posts</h2>
               <div className="flex flex-wrap items-center gap-2">
@@ -457,76 +473,72 @@ Retourne un JSON avec:
                         </span>
                       </div>
 
-                      <div className="mb-4 rounded-xl border border-border bg-card p-3">
-                        <div className={previewMode === "mobile" ? "mx-auto max-w-[390px]" : "w-full"}>
-                          <div className={previewMode === "mobile" ? "rounded-[2rem] border-4 border-slate-800 bg-slate-100 p-3 shadow-lg" : "w-full"}>
-                            {previewMode === "mobile" && <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-slate-800" />}
-                            <div className={previewMode === "mobile" ? "mx-auto w-full" : "w-full"}>
-                              {React.createElement(getPreviewComponentForPost(post), { post })}
-                            </div>
-                            {previewMode === "mobile" && <div className="mx-auto mt-3 h-1.5 w-24 rounded-full bg-slate-800" />}
+                      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+                        <div className="rounded-xl border border-border bg-card p-3">
+                          {renderPreviewShell(
+                            React.createElement(getPreviewComponentForPost(post), { post }),
+                          )}
+                        </div>
+
+                        <div className="rounded-xl border border-border/80 bg-gradient-to-br from-card to-muted/30 p-3 shadow-sm xl:sticky xl:top-4">
+                          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                            Actions du post
+                          </p>
+
+                          <div className="mb-2 flex flex-wrap items-center gap-2">
+                            <input
+                              type="datetime-local"
+                              value={queueScheduleValues[post.id] || ""}
+                              onChange={(e) =>
+                                setQueueScheduleValues((prev) => ({
+                                  ...prev,
+                                  [post.id]: e.target.value,
+                                }))
+                              }
+                              className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => handleQueueSchedule(post)}
+                              disabled={Boolean(queueActionLoading[post.id])}
+                              className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-all hover:bg-primary/20 disabled:opacity-60"
+                            >
+                              <Clock className="h-4 w-4" />
+                              Planifier
+                            </button>
                           </div>
-                        </div>
-                      </div>
 
-                      <div className="mt-auto rounded-xl border border-border/80 bg-gradient-to-br from-card to-muted/30 p-3 shadow-sm">
-                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-                          Actions du post
-                        </p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleQueueAIEdition(post)}
+                              disabled={Boolean(queueActionLoading[post.id])}
+                              className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground transition-all hover:bg-muted disabled:opacity-60"
+                            >
+                              <Sparkles className="h-4 w-4 text-primary" />
+                              {queueActionLoading[post.id] ? "Edition IA..." : "Editer IA"}
+                            </button>
 
-                        <div className="mb-2 grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto]">
-                          <input
-                            type="datetime-local"
-                            value={queueScheduleValues[post.id] || ""}
-                            onChange={(e) =>
-                              setQueueScheduleValues((prev) => ({
-                                ...prev,
-                                [post.id]: e.target.value,
-                              }))
-                            }
-                            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => handleQueueSchedule(post)}
-                            disabled={Boolean(queueActionLoading[post.id])}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-all hover:bg-primary/20 disabled:opacity-60"
-                          >
-                            <Clock className="h-4 w-4" />
-                            Planifier
-                          </button>
-                        </div>
+                            <button
+                              type="button"
+                              onClick={() => handleQueuePublishNow(post)}
+                              disabled={Boolean(queueActionLoading[post.id])}
+                              className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition-all hover:bg-emerald-100 disabled:opacity-60"
+                            >
+                              <Send className="h-4 w-4" />
+                              Publier
+                            </button>
 
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                          <button
-                            type="button"
-                            onClick={() => handleQueueAIEdition(post)}
-                            disabled={Boolean(queueActionLoading[post.id])}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground transition-all hover:bg-muted disabled:opacity-60"
-                          >
-                            <Sparkles className="h-4 w-4 text-primary" />
-                            {queueActionLoading[post.id] ? "Edition IA..." : "Editer IA"}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleQueuePublishNow(post)}
-                            disabled={Boolean(queueActionLoading[post.id])}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition-all hover:bg-emerald-100 disabled:opacity-60"
-                          >
-                            <Send className="h-4 w-4" />
-                            Publier
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => handleQueueDelete(post)}
-                            disabled={Boolean(queueActionLoading[post.id])}
-                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-all hover:bg-red-100 disabled:opacity-60"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                            Supprimer
-                          </button>
+                            <button
+                              type="button"
+                              onClick={() => handleQueueDelete(post)}
+                              disabled={Boolean(queueActionLoading[post.id])}
+                              className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-all hover:bg-red-100 disabled:opacity-60"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                              Supprimer
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -546,10 +558,8 @@ Retourne un JSON avec:
                 </p>
               </div>
             ) : (
-              <div className={previewMode === "mobile" ? "mx-auto max-w-[390px]" : "w-full"}>
-                <div className={previewMode === "mobile" ? "rounded-[2rem] border-4 border-slate-800 bg-slate-100 p-3 shadow-lg" : "w-full"}>
-                  {previewMode === "mobile" && <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-slate-800" />}
-
+              renderPreviewShell(
+                <>
                   {isInstagram && (
                     <div className="mb-4 flex items-center gap-2 rounded-xl border border-border bg-muted/40 p-1 w-fit">
                       <button
@@ -575,139 +585,16 @@ Retourne un JSON avec:
 
                   <div className={isInstagram && previewMode === "desktop" ? "grid grid-cols-1 gap-4 xl:grid-cols-3" : "space-y-6"}>
                     {simulationPosts.map((post) => (
-                      <div key={post.id} className={previewMode === "mobile" ? "mx-auto w-full" : "w-full"}>
+                      <div key={post.id} className="w-full">
                         <SimComponent post={post} />
                       </div>
                     ))}
                   </div>
-
-                  {previewMode === "mobile" && <div className="mx-auto mt-3 h-1.5 w-24 rounded-full bg-slate-800" />}
-                </div>
-              </div>
+                </>,
+              )
             )}
           </div>
-        ) : (
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-6">
-            <h2 className="mb-4 text-lg font-bold text-foreground">Calendrier des publications</h2>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-              <div className="lg:col-span-2">
-                <div className="mb-4 flex items-center justify-between">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
-                    className="rounded-lg border border-border p-2 hover:bg-muted"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-
-                  <h3 className="text-sm font-bold capitalize text-foreground">
-                    {format(currentMonth, "MMMM yyyy", { locale: fr })}
-                  </h3>
-
-                  <button
-                    type="button"
-                    onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
-                    className="rounded-lg border border-border p-2 hover:bg-muted"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="mb-2 grid grid-cols-7 gap-1">
-                  {weekDays.map((day) => (
-                    <div key={day} className="py-2 text-center text-xs font-semibold text-muted-foreground">
-                      {day}
-                    </div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-7 gap-1">
-                  {calendarDays.map((day) => {
-                    const key = format(day, "yyyy-MM-dd");
-                    const dayPosts = postsByDay[key] || [];
-                    const isSelected = isSameDay(day, selectedDate);
-                    const isInMonth = isSameMonth(day, currentMonth);
-
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setSelectedDate(day)}
-                        className={[
-                          "min-h-[72px] rounded-xl border p-2 text-left transition-all",
-                          isSelected ? "border-primary bg-primary/10" : "border-border hover:bg-muted/60",
-                          !isInMonth ? "opacity-35" : "opacity-100",
-                        ].join(" ")}
-                      >
-                        <span className="text-xs font-semibold text-foreground">{format(day, "d")}</span>
-                        {dayPosts.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {dayPosts.slice(0, 3).map((post, idx) => (
-                              <span
-                                key={`${post.id}-${idx}`}
-                                className={[
-                                  "h-2 w-2 rounded-full",
-                                  post.status === "published"
-                                    ? "bg-emerald-500"
-                                    : post.status === "scheduled"
-                                      ? "bg-amber-500"
-                                      : "bg-slate-400",
-                                ].join(" ")}
-                              />
-                            ))}
-                            {dayPosts.length > 3 && (
-                              <span className="text-[10px] font-semibold text-muted-foreground">+{dayPosts.length - 3}</span>
-                            )}
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-border bg-muted/30 p-4">
-                <h4 className="mb-3 text-sm font-bold text-foreground">
-                  {format(selectedDate, "EEEE d MMMM yyyy", { locale: fr })}
-                </h4>
-
-                {selectedPosts.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Aucun post pour ce jour.</p>
-                ) : (
-                  <div className="space-y-3">
-                    {selectedPosts.map((post) => {
-                      const dateValue = post.scheduled_date || post.published_date || post.created_date;
-                      return (
-                        <div key={post.id} className="rounded-lg border border-border bg-card p-3">
-                          <div className="mb-1 flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-semibold text-foreground">
-                              {format(new Date(dateValue), "HH:mm", { locale: fr })}
-                            </span>
-                            <div className="flex items-center gap-1">
-                              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
-                                {post.status || "published"}
-                              </span>
-                              <span
-                                className={[
-                                  "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                                  getFormatMeta(post).className,
-                                ].join(" ")}
-                              >
-                                {getFormatMeta(post).label}
-                              </span>
-                            </div>
-                          </div>
-                          <p className="line-clamp-2 text-xs text-foreground">{post.content}</p>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">

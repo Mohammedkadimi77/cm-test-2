@@ -13,6 +13,7 @@ import CarouselCreator from "./CarouselCreator";
 import { motion } from "framer-motion";
 import { useToast } from "@/components/ui/use-toast";
 import { getAllowedFormats, getFormatConfig, getPostConstraints, isCarouselFormat } from "@/lib/post-constraints";
+import { validateMediaFile } from "@/lib/media-validation";
 
 const ALL_PLATFORMS = ["facebook", "instagram", "x", "linkedin", "tiktok"];
 
@@ -71,6 +72,18 @@ export default function PostForm({
   };
 
   const handleImageUpload = async (file) => {
+    const formatConfig = getFormatConfig(postFormat);
+    const validation = await validateMediaFile({
+      file,
+      formatConfig,
+      isPdfFormat,
+    });
+
+    if (!validation.valid) {
+      toast({ title: "Fichier invalide", description: validation.message, variant: "destructive" });
+      return;
+    }
+
     const { file_url } = await appClient.integrations.Core.UploadFile({ file });
     setMediaUrls(prev => [...prev, file_url]);
   };
@@ -290,21 +303,25 @@ Réponds strictement en JSON avec ce format:
           continue;
         }
 
-        await appClient.entities.Post.create({
-          content: finalContent,
-          platforms,
-          post_format: postFormat,
-          is_carousel: isCarousel,
-          carousel_slides: isCarousel ? carouselSlides : [],
-          media_urls: mediaUrls,
-          hashtags: Array.isArray(strategyPost.hashtags) ? strategyPost.hashtags : normalizedHashtags,
-          status: "draft",
-          scheduled_date: null,
-          published_date: null,
-          likes: 0,
-          comments: 0,
-          shares: 0,
-        });
+        await Promise.all(
+          platforms.map((platform) =>
+            appClient.entities.Post.create({
+              content: finalContent,
+              platforms: [platform],
+              post_format: postFormat,
+              is_carousel: isCarousel,
+              carousel_slides: isCarousel ? carouselSlides : [],
+              media_urls: mediaUrls,
+              hashtags: Array.isArray(strategyPost.hashtags) ? strategyPost.hashtags : normalizedHashtags,
+              status: "draft",
+              scheduled_date: null,
+              published_date: null,
+              likes: 0,
+              comments: 0,
+              shares: 0,
+            }),
+          ),
+        );
       }
 
       queryClient.invalidateQueries({ queryKey: ["posts"] });
@@ -326,6 +343,12 @@ Réponds strictement en JSON avec ce format:
       setStrategyUseAI(false);
       setStrategyAIPrompt("");
       onSuccess?.();
+    } catch {
+      toast({
+        title: "Erreur",
+        description: "Impossible d'ajouter la strategie a la file d'attente.",
+        variant: "destructive",
+      });
     } finally {
       setSaving(false);
     }
@@ -345,21 +368,26 @@ Réponds strictement en JSON avec ce format:
     setSaving(true);
     try {
       const isCarousel = isCarouselFormat(postFormat);
-      await appClient.entities.Post.create({
-        content: content.trim() || "(Brouillon en attente)",
-        platforms,
-        post_format: postFormat,
-        is_carousel: isCarousel,
-        carousel_slides: isCarousel ? carouselSlides : [],
-        media_urls: mediaUrls,
-        hashtags: hashtags.split(/\s+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`)),
-        status: "draft",
-        scheduled_date: null,
-        published_date: null,
-        likes: 0,
-        comments: 0,
-        shares: 0,
-      });
+      const createdItems = await Promise.all(
+        platforms.map((platform) =>
+          appClient.entities.Post.create({
+            content: content.trim() || "(Brouillon en attente)",
+            platforms: [platform],
+            post_format: postFormat,
+            is_carousel: isCarousel,
+            carousel_slides: isCarousel ? carouselSlides : [],
+            media_urls: mediaUrls,
+            hashtags: hashtags.split(/\s+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`)),
+            status: "draft",
+            scheduled_date: null,
+            published_date: null,
+            likes: 0,
+            comments: 0,
+            shares: 0,
+          }),
+        ),
+      );
+      queryClient.setQueryData(["posts"], (prev = []) => [...createdItems, ...prev]);
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       toast({ title: "Ajoute a la file d'attente", description: "Le post est pret a etre edite, planifie ou publie depuis la file." });
 
@@ -370,6 +398,12 @@ Réponds strictement en JSON avec ce format:
       setMediaUrls([]);
       setHashtags("");
       onSuccess?.();
+    } catch {
+      toast({
+        title: "Erreur",
+        description: "Impossible d'ajouter ce post a la file d'attente.",
+        variant: "destructive",
+      });
     } finally {
       setSaving(false);
     }
@@ -479,7 +513,7 @@ Réponds strictement en JSON avec ce format:
         </p>
       </div>
 
-      {isCarouselFormat(postFormat) && <CarouselCreator slides={carouselSlides} onSlidesChange={setCarouselSlides} />}
+      {isCarouselFormat(postFormat) && <CarouselCreator slides={carouselSlides} onSlidesChange={setCarouselSlides} postFormat={postFormat} />}
 
       {/* Media upload (non-carousel) */}
       {!isCarouselFormat(postFormat) && constraints.maxMedia > 0 && (

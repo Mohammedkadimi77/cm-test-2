@@ -10,12 +10,21 @@ function localStore(key) {
 function saveLocal(key, value) {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
+    return true;
   } catch {
-    // Ignore storage errors in fallback mode.
+    return false;
   }
 }
 
 const POST_KEY = "app_posts";
+
+function generateId() {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+
+  return `post-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -44,24 +53,33 @@ export const appClient = {
       async create(payload) {
         const posts = localStore(POST_KEY);
         const item = {
-          id: crypto.randomUUID(),
+          id: generateId(),
           created_date: new Date().toISOString(),
           ...payload,
         };
         const next = [item, ...posts];
-        saveLocal(POST_KEY, next);
+        const saved = saveLocal(POST_KEY, next);
+        if (!saved) {
+          throw new Error("Impossible de sauvegarder le post (stockage local saturé). Supprimez quelques medias puis réessayez.");
+        }
         return item;
       },
       async update(id, payload) {
         const posts = localStore(POST_KEY);
         const next = posts.map((post) => (post.id === id ? { ...post, ...payload } : post));
-        saveLocal(POST_KEY, next);
+        const saved = saveLocal(POST_KEY, next);
+        if (!saved) {
+          throw new Error("Impossible de mettre à jour le post (stockage local saturé).");
+        }
         return next.find((post) => post.id === id) || null;
       },
       async delete(id) {
         const posts = localStore(POST_KEY);
         const next = posts.filter((post) => post.id !== id);
-        saveLocal(POST_KEY, next);
+        const saved = saveLocal(POST_KEY, next);
+        if (!saved) {
+          throw new Error("Impossible de supprimer le post (stockage local saturé).");
+        }
         return { success: true };
       },
     },
