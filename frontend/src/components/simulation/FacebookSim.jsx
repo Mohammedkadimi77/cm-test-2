@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ThumbsUp, MessageCircle, Share2, Globe, MoreHorizontal, ChevronLeft, ChevronRight } from "lucide-react";
 import { normalizeFormat } from "@/lib/post-constraints";
+import StoryFrame from "./StoryFrame";
 
 export default function FacebookSim({ post }) {
   const [liked, setLiked] = useState(false);
@@ -17,6 +18,27 @@ export default function FacebookSim({ post }) {
 
   const slides = post.is_carousel ? post.carousel_slides : [];
   const images = post.media_urls?.length ? post.media_urls : [];
+
+  if (normalizedFormat === "story") {
+    const storyMedia = slides[0]?.image_url || images[0];
+
+    return (
+      <StoryFrame platformLabel="Facebook Story" username="SocialHub Page" post={post} accent="#1877F2">
+        {storyMedia ? (
+          <img src={storyMedia} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#1877F2] via-blue-600 to-sky-400">
+            <div className="text-center">
+              <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-full border border-white/30 bg-white/15 text-3xl backdrop-blur-sm">
+                📷
+              </div>
+              <p className="text-sm font-semibold">Story Facebook</p>
+            </div>
+          </div>
+        )}
+      </StoryFrame>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-sm max-w-[500px] mx-auto font-inter border border-gray-200 overflow-hidden">

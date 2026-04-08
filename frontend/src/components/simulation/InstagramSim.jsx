@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Heart, MessageCircle, Send, Bookmark, MoreHorizontal, ChevronLeft, ChevronRight } from "lucide-react";
 import { normalizeFormat } from "@/lib/post-constraints";
+import StoryFrame from "./StoryFrame";
 
 export default function InstagramSim({ post }) {
   const [liked, setLiked] = useState(false);
@@ -15,6 +16,27 @@ export default function InstagramSim({ post }) {
 
   const slides = post.is_carousel ? post.carousel_slides : [];
   const images = post.media_urls?.length ? post.media_urls : [];
+
+  if (isStory) {
+    const storyMedia = slides[0]?.image_url || images[0];
+
+    return (
+      <StoryFrame platformLabel="Instagram Story" username="socialhub" location="Paris, France" post={post} accent="#E1306C">
+        {storyMedia ? (
+          <img src={storyMedia} alt="" className="h-full w-full object-cover" />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-pink-500 via-purple-600 to-orange-400">
+            <div className="text-center">
+              <div className="mx-auto mb-3 flex h-20 w-20 items-center justify-center rounded-full border border-white/30 bg-white/15 text-3xl backdrop-blur-sm">
+                📸
+              </div>
+              <p className="text-sm font-semibold">Story Instagram</p>
+            </div>
+          </div>
+        )}
+      </StoryFrame>
+    );
+  }
 
   return (
     <div className="bg-white rounded-xl shadow-sm max-w-[470px] mx-auto font-inter border border-gray-200 overflow-hidden">

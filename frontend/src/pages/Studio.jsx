@@ -155,10 +155,10 @@ export default function Studio() {
     }
 
     return (
-      <div className="mx-auto w-full max-w-[390px]">
-        <div className="relative rounded-[2.3rem] border-[6px] border-slate-900 bg-slate-900 p-2.5 shadow-[0_20px_50px_-22px_rgba(2,6,23,0.85)]">
-          <div className="absolute left-1/2 top-1.5 h-5 w-28 -translate-x-1/2 rounded-b-2xl bg-slate-900" />
-          <div className="overflow-hidden rounded-[1.7rem] bg-slate-50">
+      <div className="mx-auto w-[450px] max-w-full">
+        <div className="relative h-[850px] w-[450px] max-w-full rounded-[2.4rem] border-[7px] border-slate-900 bg-slate-900 p-2 shadow-[0_20px_50px_-22px_rgba(2,6,23,0.85)]">
+          <div className="absolute left-1/2 top-1.5 h-5 w-30 -translate-x-1/2 rounded-b-2xl bg-slate-900" />
+          <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-[1.95rem] bg-slate-50">
             <div className="flex items-center justify-between bg-slate-100 px-4 pb-1 pt-2 text-[10px] font-semibold text-slate-600">
               <span>9:41</span>
               <div className="flex items-center gap-1">
@@ -167,7 +167,7 @@ export default function Studio() {
                 <span className="h-1.5 w-3.5 rounded-sm bg-slate-500" />
               </div>
             </div>
-            <div className="max-h-[72vh] overflow-y-auto p-2">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2">{children}</div>
             <div className="flex justify-center py-2">
               <div className="h-1.5 w-24 rounded-full bg-slate-300" />
             </div>
