@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
 import { appClient } from "@/api/appClient";
 import PlatformBadge from "@/components/ui/PlatformBadge";
 import PostForm from "@/components/post/PostForm";
@@ -10,6 +10,7 @@ import TwitterSim from "@/components/simulation/TwitterSim";
 import LinkedInSim from "@/components/simulation/LinkedInSim";
 import TikTokSim from "@/components/simulation/TikTokSim";
 import { includesPlatform, normalizeFormat } from "@/lib/post-constraints";
+import { useToast } from "@/components/ui/use-toast";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, startOfMonth, startOfWeek, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
 
@@ -60,9 +61,14 @@ export default function Studio() {
   const [mode, setMode] = useState("simulation");
   const [previewMode, setPreviewMode] = useState("desktop");
   const [instagramTab, setInstagramTab] = useState("posts");
+  const [statusFilter, setStatusFilter] = useState("published");
+  const [queueScheduleValues, setQueueScheduleValues] = useState({});
+  const [queueActionLoading, setQueueActionLoading] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data: posts = [], isLoading } = useQuery({
     queryKey: ["posts"],
@@ -73,6 +79,18 @@ export default function Studio() {
     () => posts.filter((post) => includesPlatform(post.platforms || [], activePlatform)),
     [posts, activePlatform],
   );
+
+  const filteredPostsByStatus = useMemo(() => {
+    return visiblePosts.filter((post) => {
+      if (statusFilter === "published") {
+        return post.status === "published";
+      }
+      if (statusFilter === "scheduled") {
+        return post.status === "scheduled";
+      }
+      return post.status === "draft" || !post.status;
+    });
+  }, [visiblePosts, statusFilter]);
 
   const getPostDate = (post) => new Date(post.scheduled_date || post.published_date || post.created_date);
 
@@ -101,16 +119,145 @@ export default function Studio() {
   const isInstagram = activePlatform === "instagram";
 
   const simulationPosts = useMemo(() => {
+    const sourcePosts = filteredPostsByStatus;
+
     if (!isInstagram) {
-      return visiblePosts;
+      return sourcePosts;
     }
 
     if (instagramTab === "reels") {
-      return visiblePosts.filter((post) => normalizeFormat(post.post_format) === "reel");
+      return sourcePosts.filter((post) => normalizeFormat(post.post_format) === "reel");
     }
 
-    return visiblePosts.filter((post) => normalizeFormat(post.post_format) !== "reel");
-  }, [visiblePosts, isInstagram, instagramTab]);
+    return sourcePosts.filter((post) => normalizeFormat(post.post_format) !== "reel");
+  }, [filteredPostsByStatus, isInstagram, instagramTab]);
+
+  const queuePosts = useMemo(
+    () => posts.filter((post) => post.status === "draft" || !post.status),
+    [posts],
+  );
+
+  const getPreviewComponentForPost = (post) => {
+    const primaryPlatform = Array.isArray(post.platforms) && post.platforms.length > 0
+      ? post.platforms[0]
+      : activePlatform;
+    return PLATFORM_COMPONENTS[primaryPlatform] || SimComponent;
+  };
+
+  const setQueueLoading = (postId, value) => {
+    setQueueActionLoading((prev) => ({ ...prev, [postId]: value }));
+  };
+
+  const handleQueueAIEdition = async (post) => {
+    setQueueLoading(post.id, true);
+    try {
+      const result = await appClient.integrations.Core.InvokeLLM({
+        prompt: `Tu es un expert en community management. Ameliore ce post pour les plateformes ${
+          (post.platforms || []).join(", ") || "reseaux sociaux"
+        }.
+
+Post actuel:
+${post.content || ""}
+
+Retourne un JSON avec:
+{
+  "content": "post ameliore",
+  "hashtags": ["#...", "#..."]
+}`,
+        response_json_schema: {
+          type: "object",
+          properties: {
+            content: { type: "string" },
+            hashtags: { type: "array", items: { type: "string" } },
+          },
+        },
+      });
+
+      const nextHashtags = Array.isArray(result?.hashtags)
+        ? result.hashtags.map((tag) => (tag.startsWith("#") ? tag : `#${tag}`))
+        : post.hashtags || [];
+
+      await appClient.entities.Post.update(post.id, {
+        content: (result?.content || post.content || "").trim(),
+        hashtags: nextHashtags,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      toast({ title: "Post modifie", description: "Le brouillon a ete ameliore avec l'IA." });
+    } catch {
+      toast({ title: "Erreur", description: "Impossible de modifier ce post avec l'IA.", variant: "destructive" });
+    } finally {
+      setQueueLoading(post.id, false);
+    }
+  };
+
+  const handleQueueSchedule = async (post) => {
+    const scheduled = queueScheduleValues[post.id];
+    if (!scheduled) {
+      toast({ title: "Date manquante", description: "Selectionnez une date avant de planifier.", variant: "destructive" });
+      return;
+    }
+
+    const parsedDate = new Date(scheduled);
+    if (Number.isNaN(parsedDate.getTime())) {
+      toast({ title: "Date invalide", description: "La date choisie est invalide.", variant: "destructive" });
+      return;
+    }
+
+    setQueueLoading(post.id, true);
+    try {
+      await appClient.entities.Post.update(post.id, {
+        status: "scheduled",
+        scheduled_date: parsedDate.toISOString(),
+        published_date: null,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      setQueueScheduleValues((prev) => {
+        const next = { ...prev };
+        delete next[post.id];
+        return next;
+      });
+      toast({ title: "Post planifie", description: "Le post a ete envoye en planification." });
+    } catch {
+      toast({ title: "Erreur", description: "Impossible de planifier ce post.", variant: "destructive" });
+    } finally {
+      setQueueLoading(post.id, false);
+    }
+  };
+
+  const handleQueuePublishNow = async (post) => {
+    setQueueLoading(post.id, true);
+    try {
+      await appClient.entities.Post.update(post.id, {
+        status: "published",
+        published_date: new Date().toISOString(),
+        scheduled_date: null,
+        likes: Math.floor(Math.random() * 500),
+        comments: Math.floor(Math.random() * 50),
+        shares: Math.floor(Math.random() * 30),
+      });
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      toast({ title: "Post publie", description: "Le post a ete publie immediatement." });
+    } catch {
+      toast({ title: "Erreur", description: "Impossible de publier ce post.", variant: "destructive" });
+    } finally {
+      setQueueLoading(post.id, false);
+    }
+  };
+
+  const handleQueueDelete = async (post) => {
+    setQueueLoading(post.id, true);
+    try {
+      await appClient.entities.Post.delete(post.id);
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      toast({ title: "Post supprime", description: "Le post a ete retire de la file d'attente." });
+    } catch {
+      toast({ title: "Erreur", description: "Impossible de supprimer ce post.", variant: "destructive" });
+    } finally {
+      setQueueLoading(post.id, false);
+    }
+  };
 
   const getFormatMeta = (post) => FORMAT_META[post.post_format || "standard"] || FORMAT_META.standard;
 
@@ -167,7 +314,38 @@ export default function Studio() {
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-foreground">Simulation des posts</h2>
-              <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("published")}
+                    className={`rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                      statusFilter === "published" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                    }`}
+                  >
+                    Publiés
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("scheduled")}
+                    className={`rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                      statusFilter === "scheduled" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                    }`}
+                  >
+                    Planifiés
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStatusFilter("queue")}
+                    className={`rounded-lg px-3 py-2 text-xs font-semibold transition-all ${
+                      statusFilter === "queue" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground"
+                    }`}
+                  >
+                    File d'attente
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
                 <button
                   type="button"
                   onClick={() => setPreviewMode("desktop")}
@@ -186,6 +364,7 @@ export default function Studio() {
                 >
                   Mobile
                 </button>
+                </div>
               </div>
             </div>
 
@@ -195,10 +374,113 @@ export default function Studio() {
                   <div key={i} className="h-56 animate-pulse rounded-xl bg-muted" />
                 ))}
               </div>
+            ) : statusFilter === "queue" ? (
+              queuePosts.length === 0 ? (
+                <div className="py-16 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    Aucun post en file d'attente.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {queuePosts.map((post) => (
+                    <div key={post.id} className="flex flex-col rounded-xl border border-border bg-muted/20 p-4">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-muted-foreground">Brouillon en attente</span>
+                        <span
+                          className={[
+                            "rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                            getFormatMeta(post).className,
+                          ].join(" ")}
+                        >
+                          {getFormatMeta(post).label}
+                        </span>
+                      </div>
+
+                      <div className="mb-4 rounded-xl border border-border bg-card p-3">
+                        <div className={previewMode === "mobile" ? "mx-auto max-w-[390px]" : "w-full"}>
+                          <div className={previewMode === "mobile" ? "rounded-[2rem] border-4 border-slate-800 bg-slate-100 p-3 shadow-lg" : "w-full"}>
+                            {previewMode === "mobile" && <div className="mx-auto mb-3 h-1.5 w-16 rounded-full bg-slate-800" />}
+                            <div className={previewMode === "mobile" ? "mx-auto w-full" : "w-full"}>
+                              {React.createElement(getPreviewComponentForPost(post), { post })}
+                            </div>
+                            {previewMode === "mobile" && <div className="mx-auto mt-3 h-1.5 w-24 rounded-full bg-slate-800" />}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-auto rounded-xl border border-border/80 bg-gradient-to-br from-card to-muted/30 p-3 shadow-sm">
+                        <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                          Actions du post
+                        </p>
+
+                        <div className="mb-2 grid grid-cols-1 gap-2 md:grid-cols-[1fr_auto]">
+                          <input
+                            type="datetime-local"
+                            value={queueScheduleValues[post.id] || ""}
+                            onChange={(e) =>
+                              setQueueScheduleValues((prev) => ({
+                                ...prev,
+                                [post.id]: e.target.value,
+                              }))
+                            }
+                            className="w-full rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleQueueSchedule(post)}
+                            disabled={Boolean(queueActionLoading[post.id])}
+                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-all hover:bg-primary/20 disabled:opacity-60"
+                          >
+                            <Clock className="h-4 w-4" />
+                            Planifier
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                          <button
+                            type="button"
+                            onClick={() => handleQueueAIEdition(post)}
+                            disabled={Boolean(queueActionLoading[post.id])}
+                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs font-semibold text-foreground transition-all hover:bg-muted disabled:opacity-60"
+                          >
+                            <Sparkles className="h-4 w-4 text-primary" />
+                            {queueActionLoading[post.id] ? "Edition IA..." : "Editer IA"}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleQueuePublishNow(post)}
+                            disabled={Boolean(queueActionLoading[post.id])}
+                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 transition-all hover:bg-emerald-100 disabled:opacity-60"
+                          >
+                            <Send className="h-4 w-4" />
+                            Publier
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleQueueDelete(post)}
+                            disabled={Boolean(queueActionLoading[post.id])}
+                            className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition-all hover:bg-red-100 disabled:opacity-60"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Supprimer
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
             ) : simulationPosts.length === 0 ? (
               <div className="py-16 text-center">
                 <p className="text-sm text-muted-foreground">
-                  {isInstagram && instagramTab === "reels"
+                  {statusFilter === "published"
+                    ? "Aucun post publié pour cette plateforme."
+                    : statusFilter === "scheduled"
+                      ? "Aucun post planifié pour cette plateforme."
+                      : isInstagram && instagramTab === "reels"
                     ? "Aucun reel Instagram. Ajoutez un post avec le format Reel."
                     : "Aucun post pour cette plateforme. Cliquez sur Ajouter un post."}
                 </p>
@@ -380,7 +662,13 @@ export default function Studio() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <PostForm onSuccess={() => setIsModalOpen(false)} />
+            <PostForm
+              onSuccess={() => {
+                setIsModalOpen(false);
+                setMode("simulation");
+                setStatusFilter("queue");
+              }}
+            />
           </div>
         </div>
       )}

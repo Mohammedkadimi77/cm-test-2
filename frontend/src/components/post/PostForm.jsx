@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { FileText, Send, Clock, Upload, X } from "lucide-react";
+import { FileText, Send, Clock, Upload, X, Sparkles } from "lucide-react";
 import PlatformBadge from "@/components/ui/PlatformBadge";
 import GradientButton from "@/components/ui/GradientButton";
 import AIGenerator from "./AIGenerator";
@@ -25,6 +25,12 @@ export default function PostForm({ onSuccess }) {
   const [hashtags, setHashtags] = useState("");
   const [isScheduled, setIsScheduled] = useState(false);
   const [scheduledDate, setScheduledDate] = useState("");
+  const [isStrategyMode, setIsStrategyMode] = useState(false);
+  const [strategyStartDate, setStrategyStartDate] = useState("");
+  const [strategyEndDate, setStrategyEndDate] = useState("");
+  const [strategyPostCount, setStrategyPostCount] = useState(6);
+  const [strategyUseAI, setStrategyUseAI] = useState(false);
+  const [strategyAIPrompt, setStrategyAIPrompt] = useState("");
   const [saving, setSaving] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -63,7 +69,300 @@ export default function PostForm({ onSuccess }) {
     if (result.hashtags) setHashtags(result.hashtags.join(" "));
   };
 
+  const buildStrategyDates = (startRaw, endRaw, count) => {
+    const DAY_MS = 24 * 60 * 60 * 1000;
+    const start = new Date(startRaw);
+    const end = new Date(endRaw);
+    const now = new Date();
+
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start >= end || start <= now) {
+      return null;
+    }
+
+    const startDay = new Date(start);
+    startDay.setHours(0, 0, 0, 0);
+
+    const endDay = new Date(end);
+    endDay.setHours(0, 0, 0, 0);
+
+    const totalDays = Math.floor((endDay.getTime() - startDay.getTime()) / DAY_MS) + 1;
+    if (totalDays < count) {
+      return null;
+    }
+
+    const pickDayOffsets = Array.from({ length: count }, (_, idx) => {
+      if (count === 1) {
+        return 0;
+      }
+      return Math.floor((idx * (totalDays - 1)) / (count - 1));
+    });
+
+    return pickDayOffsets.map((dayOffset) => {
+      const date = new Date(startDay);
+      date.setDate(startDay.getDate() + dayOffset);
+      date.setHours(start.getHours(), start.getMinutes(), 0, 0);
+      return date.toISOString();
+    });
+  };
+
+  const normalizeHashtags = (value) =>
+    value
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((tag) => (tag.startsWith("#") ? tag : `#${tag}`));
+
+  const generateStrategyPostsWithAI = async (count) => {
+    const idea = strategyAIPrompt.trim() || content.trim();
+    if (!idea) {
+      throw new Error("Ajoutez un sujet pour générer une stratégie IA.");
+    }
+
+    const result = await appClient.integrations.Core.InvokeLLM({
+      prompt: `Tu es un expert en community management. Génère une série de ${count} posts différents pour ${platforms.join(", ")}.
+
+Sujet: ${idea}
+Format souhaité: ${postFormat}
+
+Chaque post doit inclure:
+- content: texte du post
+- hashtags: 4 à 8 hashtags pertinents
+
+Réponds strictement en JSON avec ce format:
+{
+  "posts": [
+    { "content": "...", "hashtags": ["#...", "#..."] }
+  ]
+}`,
+      response_json_schema: {
+        type: "object",
+        properties: {
+          posts: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                content: { type: "string" },
+                hashtags: { type: "array", items: { type: "string" } },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    const aiPosts = Array.isArray(result?.posts)
+      ? result.posts
+      : result?.content
+        ? [{ content: result.content, hashtags: result.hashtags || [] }]
+        : [];
+
+    const fallbackHashtags = normalizeHashtags(hashtags);
+
+    return Array.from({ length: count }, (_, idx) => {
+      const aiItem = aiPosts[idx] || aiPosts[aiPosts.length - 1] || null;
+      if (!aiItem) {
+        return {
+          content: `${idea}\n\nPost ${idx + 1}/${count}`,
+          hashtags: fallbackHashtags,
+        };
+      }
+
+      return {
+        content: (aiItem.content || `${idea}\n\nPost ${idx + 1}/${count}`).trim(),
+        hashtags: Array.isArray(aiItem.hashtags)
+          ? aiItem.hashtags.map((tag) => (tag.startsWith("#") ? tag : `#${tag}`))
+          : fallbackHashtags,
+      };
+    });
+  };
+
+  const createStrategyPosts = async () => {
+    if (!strategyUseAI && !content.trim()) {
+      toast({ title: "Erreur", description: "Ajoutez du contenu et sélectionnez au moins une plateforme", variant: "destructive" });
+      return;
+    }
+
+    if (platforms.length === 0) {
+      toast({ title: "Erreur", description: "Sélectionnez au moins une plateforme", variant: "destructive" });
+      return;
+    }
+
+    if (!strategyStartDate || !strategyEndDate) {
+      toast({
+        title: "Période manquante",
+        description: "Sélectionnez une date de début et une date de fin pour la stratégie.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!strategyUseAI && content.trim().length > constraints.maxContentLength) {
+      toast({
+        title: "Contenu trop long",
+        description: `La limite est de ${constraints.maxContentLength} caractères pour ce format/ces plateformes.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const carouselMediaCount = carouselSlides.filter((slide) => slide.image_url).length;
+    const mediaCount = isCarouselFormat(postFormat) ? carouselMediaCount : mediaUrls.length;
+
+    if (isCarouselFormat(postFormat) && carouselMediaCount > 10) {
+      toast({
+        title: "Carousel trop long",
+        description: "Un carousel peut contenir au maximum 10 slides.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (mediaCount < constraints.minMedia) {
+      toast({
+        title: "Média requis",
+        description: "Ajoutez un média conforme au format sélectionné.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (constraints.maxMedia > 0 && mediaCount > constraints.maxMedia) {
+      toast({
+        title: "Trop de médias",
+        description: `Ce format accepte au maximum ${constraints.maxMedia} média(s).`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (strategyPostCount < 2 || strategyPostCount > 60) {
+      toast({
+        title: "Nombre de posts invalide",
+        description: "Choisissez un nombre entre 2 et 60.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const strategyDates = buildStrategyDates(strategyStartDate, strategyEndDate, strategyPostCount);
+    if (!strategyDates) {
+      toast({
+        title: "Période invalide",
+        description: "Utilisez une période dans les prochains jours avec au moins 1 jour distinct par post.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const isCarousel = isCarouselFormat(postFormat);
+      const normalizedHashtags = normalizeHashtags(hashtags);
+      const generatedPosts = strategyUseAI
+        ? await generateStrategyPostsWithAI(strategyDates.length)
+        : strategyDates.map((_, idx) => ({
+            content: `${content.trim()}\n\nSérie ${idx + 1}/${strategyDates.length}`,
+            hashtags: normalizedHashtags,
+          }));
+
+      for (let idx = 0; idx < strategyDates.length; idx += 1) {
+        const strategyPost = generatedPosts[idx];
+        const finalContent = (strategyPost.content || "").trim();
+        if (!finalContent) {
+          continue;
+        }
+
+        await appClient.entities.Post.create({
+          content: finalContent,
+          platforms,
+          post_format: postFormat,
+          is_carousel: isCarousel,
+          carousel_slides: isCarousel ? carouselSlides : [],
+          media_urls: mediaUrls,
+          hashtags: Array.isArray(strategyPost.hashtags) ? strategyPost.hashtags : normalizedHashtags,
+          status: "scheduled",
+          scheduled_date: strategyDates[idx],
+          published_date: null,
+          likes: 0,
+          comments: 0,
+          shares: 0,
+        });
+      }
+
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      toast({
+        title: "Stratégie créée",
+        description: `${strategyDates.length} posts ont été planifiés automatiquement.`,
+      });
+
+      setContent("");
+      setPlatforms(["facebook"]);
+      setPostFormat(getAllowedFormats(["facebook"])[0] || "image");
+      setCarouselSlides([]);
+      setMediaUrls([]);
+      setHashtags("");
+      setIsScheduled(false);
+      setScheduledDate("");
+      setIsStrategyMode(false);
+      setStrategyStartDate("");
+      setStrategyEndDate("");
+      setStrategyPostCount(6);
+      setStrategyUseAI(false);
+      setStrategyAIPrompt("");
+      onSuccess?.();
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleSubmit = async (status) => {
+    if (isStrategyMode && status !== "draft") {
+      await createStrategyPosts();
+      return;
+    }
+
+    if (status === "draft") {
+      if (platforms.length === 0) {
+        toast({ title: "Erreur", description: "Sélectionnez au moins une plateforme", variant: "destructive" });
+        return;
+      }
+
+      setSaving(true);
+      try {
+        const isCarousel = isCarouselFormat(postFormat);
+        await appClient.entities.Post.create({
+          content: content.trim() || "(Brouillon en attente)",
+          platforms,
+          post_format: postFormat,
+          is_carousel: isCarousel,
+          carousel_slides: isCarousel ? carouselSlides : [],
+          media_urls: mediaUrls,
+          hashtags: hashtags.split(/\s+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`)),
+          status: "draft",
+          scheduled_date: null,
+          published_date: null,
+          likes: 0,
+          comments: 0,
+          shares: 0,
+        });
+        queryClient.invalidateQueries({ queryKey: ["posts"] });
+        toast({ title: "Ajouté à la file d'attente", description: "Le brouillon est prêt à être édité ou planifié." });
+
+        setContent("");
+        setPlatforms(["facebook"]);
+        setPostFormat(getAllowedFormats(["facebook"])[0] || "image");
+        setCarouselSlides([]);
+        setMediaUrls([]);
+        setHashtags("");
+        setIsScheduled(false);
+        setScheduledDate("");
+        onSuccess?.();
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+
     if (!content.trim() || platforms.length === 0) {
       toast({ title: "Erreur", description: "Ajoutez du contenu et sélectionnez au moins une plateforme", variant: "destructive" });
       return;
@@ -274,13 +573,88 @@ export default function PostForm({ onSuccess }) {
       {/* Schedule */}
       <button
         type="button"
-        onClick={() => setIsScheduled((prev) => !prev)}
+        onClick={() => setIsStrategyMode((prev) => !prev)}
         className="flex w-full items-center gap-3 rounded-xl border border-border bg-muted/50 p-4 text-left transition-colors hover:bg-muted/70"
       >
         <Clock className="w-5 h-5 text-primary" />
         <div className="flex-1">
+          <Label className="text-sm font-semibold">Créer une stratégie</Label>
+          <p className="text-xs text-muted-foreground">Planifiez plusieurs posts sur une durée choisie</p>
+        </div>
+        <div onClick={(e) => e.stopPropagation()}>
+          <Switch checked={isStrategyMode} onCheckedChange={setIsStrategyMode} />
+        </div>
+      </button>
+
+      {isStrategyMode && (
+        <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/30 p-4 md:grid-cols-3">
+          <div>
+            <Label className="mb-1 block text-xs font-semibold text-foreground">Début</Label>
+            <Input
+              type="datetime-local"
+              value={strategyStartDate}
+              onChange={(e) => setStrategyStartDate(e.target.value)}
+              className="bg-card border-border"
+            />
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs font-semibold text-foreground">Fin</Label>
+            <Input
+              type="datetime-local"
+              value={strategyEndDate}
+              onChange={(e) => setStrategyEndDate(e.target.value)}
+              className="bg-card border-border"
+            />
+          </div>
+          <div>
+            <Label className="mb-1 block text-xs font-semibold text-foreground">Nombre de posts</Label>
+            <Input
+              type="number"
+              min={2}
+              max={60}
+              value={strategyPostCount}
+              onChange={(e) => setStrategyPostCount(Number(e.target.value) || 2)}
+              className="bg-card border-border"
+            />
+          </div>
+
+          <div className="md:col-span-3 rounded-lg border border-border bg-card/70 p-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                <Label className="text-xs font-semibold text-foreground">Générer automatiquement avec l'IA</Label>
+              </div>
+              <Switch checked={strategyUseAI} onCheckedChange={setStrategyUseAI} />
+            </div>
+            {strategyUseAI && (
+              <div className="space-y-2">
+                <Textarea
+                  value={strategyAIPrompt}
+                  onChange={(e) => setStrategyAIPrompt(e.target.value)}
+                  placeholder="Décrivez le thème de votre stratégie (ex: lancement produit sur 2 semaines)"
+                  className="min-h-[84px] bg-card border-border resize-none text-sm"
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  L'IA génère automatiquement {strategyPostCount} posts différents et les planifie sur des jours distincts.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={() => setIsScheduled((prev) => !prev)}
+        className="flex w-full items-center gap-3 rounded-xl border border-border bg-muted/50 p-4 text-left transition-colors hover:bg-muted/70"
+        disabled={isStrategyMode}
+      >
+        <Clock className="w-5 h-5 text-primary" />
+        <div className="flex-1">
           <Label className="text-sm font-semibold">Planifier la publication</Label>
-          <p className="text-xs text-muted-foreground">Choisissez une date et heure</p>
+          <p className="text-xs text-muted-foreground">
+            {isStrategyMode ? "Désactivé car le mode stratégie est actif" : "Choisissez une date et heure"}
+          </p>
         </div>
         <div onClick={(e) => e.stopPropagation()}>
           <Switch checked={isScheduled} onCheckedChange={setIsScheduled} />
@@ -303,7 +677,9 @@ export default function PostForm({ onSuccess }) {
           disabled={saving}
         >
           {saving ? (
-            <span className="animate-pulse">Publication...</span>
+            <span className="animate-pulse">Traitement...</span>
+          ) : isStrategyMode ? (
+            <><Clock className="w-4 h-4" /> Créer la stratégie</>
           ) : isScheduled ? (
             <><Clock className="w-4 h-4" /> Planifier</>
           ) : (
@@ -311,7 +687,7 @@ export default function PostForm({ onSuccess }) {
           )}
         </GradientButton>
         <GradientButton variant="secondary" onClick={() => handleSubmit("draft")} disabled={saving}>
-          Sauvegarder brouillon
+          Ajouter a la file d'attente
         </GradientButton>
       </div>
     </motion.div>

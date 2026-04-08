@@ -52,6 +52,18 @@ export const appClient = {
         saveLocal(POST_KEY, next);
         return item;
       },
+      async update(id, payload) {
+        const posts = localStore(POST_KEY);
+        const next = posts.map((post) => (post.id === id ? { ...post, ...payload } : post));
+        saveLocal(POST_KEY, next);
+        return next.find((post) => post.id === id) || null;
+      },
+      async delete(id) {
+        const posts = localStore(POST_KEY);
+        const next = posts.filter((post) => post.id !== id);
+        saveLocal(POST_KEY, next);
+        return { success: true };
+      },
     },
   },
   integrations: {
