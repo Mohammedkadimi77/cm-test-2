@@ -65,6 +65,7 @@ export default function Studio() {
   const [queueScheduleValues, setQueueScheduleValues] = useState({});
   const [queueActionLoading, setQueueActionLoading] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isDiscardConfirmOpen, setIsDiscardConfirmOpen] = useState(false);
   const [selectedCreateFormat, setSelectedCreateFormat] = useState("");
   const [createFlowMode, setCreateFlowMode] = useState("post");
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -300,9 +301,27 @@ Retourne un JSON avec:
 
   const getFormatMeta = (post) => FORMAT_META[post.post_format || "standard"] || FORMAT_META.standard;
 
+  const handleModalBackdropClick = (event) => {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
+    setIsDiscardConfirmOpen(true);
+  };
+
+  const handleCancelDiscard = () => {
+    setIsDiscardConfirmOpen(false);
+  };
+
+  const handleConfirmDiscard = () => {
+    setIsDiscardConfirmOpen(false);
+    setIsModalOpen(false);
+  };
+
   return (
-    <div className="min-h-screen bg-background p-4 lg:p-8">
-      <div className="mx-auto max-w-[1300px] space-y-10">
+    <div className="relative min-h-screen bg-transparent p-4 lg:p-8">
+      <div className="studio-wave-stage" aria-hidden="true" />
+      <div className="relative z-10 mx-auto max-w-[1300px] space-y-10">
         <div className="mx-auto max-w-5xl px-1">
           <div className="flex flex-col items-center gap-4">
             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -330,7 +349,7 @@ Retourne un JSON avec:
         <div className="mx-auto max-w-5xl px-1">
           <div className="space-y-4 text-center">
             <div>
-              <h3 className="text-sm font-bold text-foreground">1. Choisissez le type de post</h3>
+              <h3 className="text-sm font-bold text-foreground">Choisissez le type de post</h3>
               <p className="text-xs text-muted-foreground">Plateforme active: {activePlatform}</p>
             </div>
 
@@ -354,7 +373,7 @@ Retourne un JSON avec:
 
             {selectedCreateFormat && (
               <div className="mx-auto w-full max-w-xl rounded-xl border border-border bg-transparent p-3 shadow-sm">
-                <p className="mb-2 text-sm font-semibold text-foreground">2. Choisissez le mode de création</p>
+                <p className="mb-2 text-sm font-semibold text-foreground">Choisissez le mode de création</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   <button
                     type="button"
@@ -594,13 +613,16 @@ Retourne un JSON avec:
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4"
+          onClick={handleModalBackdropClick}
+        >
           <div className="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-2xl border border-border bg-card p-4 shadow-2xl lg:p-6">
             <div className="mb-4 flex items-center justify-between">
              
               <button
                 type="button"
-                onClick={() => setIsModalOpen(false)}
+                onClick={() => setIsDiscardConfirmOpen(true)}
                 className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
               >
                 <X className="h-5 w-5" />
@@ -621,6 +643,39 @@ Retourne un JSON avec:
                 setStatusFilter("queue");
               }}
             />
+          </div>
+        </div>
+      )}
+
+      {isDiscardConfirmOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-4"
+          onClick={handleCancelDiscard}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-border bg-card p-5 text-center shadow-2xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <h4 className="text-base font-semibold text-foreground">Confirmer la fermeture</h4>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Le post en cours de creation sera supprime. Voulez-vous vraiment fermer la popup ?
+            </p>
+            <div className="mt-5 flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={handleCancelDiscard}
+                className="rounded-lg border border-border bg-muted px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-muted/80"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDiscard}
+                className="rounded-lg border border-primary/40 bg-primary px-4 py-2 text-sm font-semibold text-white transition hover:brightness-105"
+              >
+                Confirmer
+              </button>
+            </div>
           </div>
         </div>
       )}

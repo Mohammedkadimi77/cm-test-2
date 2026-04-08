@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap');
 
 @import "tailwindcss";
 
@@ -34,7 +34,7 @@
 
 @layer base {
   :root {
-    --font-inter: 'Inter', sans-serif;
+    --font-inter: 'Poppins', sans-serif;
     --background: 220 40% 98%;
     --foreground: 224 30% 12%;
     --card: 0 0% 100%;
@@ -109,6 +109,10 @@
 
 
 @layer base {
+  html {
+    font-size: 18.5px;
+  }
+
   * {
     border-color: hsl(var(--border));
     outline-color: hsl(var(--ring) / 0.5);
@@ -127,66 +131,87 @@
       linear-gradient(180deg, hsl(220 40% 99%), hsl(220 40% 97%));
   }
 
-  body::before,
-  body::after {
-    content: "";
-    position: fixed;
-    left: -12vw;
-    width: 124vw;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-
-  body::before {
-    bottom: -20vh;
-    height: 56vh;
-    background:
-      radial-gradient(54% 84% at 12% 50%, hsl(249 82% 58% / 0.56) 0%, transparent 72%),
-      radial-gradient(62% 88% at 44% 58%, hsl(245 78% 54% / 0.5) 0%, transparent 74%),
-      radial-gradient(56% 86% at 78% 52%, hsl(255 83% 62% / 0.48) 0%, transparent 72%);
-    animation: waveFloat 14s ease-in-out infinite;
-  }
-
-  body::after {
-    bottom: -24vh;
-    height: 52vh;
-    opacity: 0.88;
-    background:
-      radial-gradient(52% 80% at 22% 62%, hsl(248 84% 58% / 0.42) 0%, transparent 70%),
-      radial-gradient(54% 82% at 66% 60%, hsl(255 83% 62% / 0.38) 0%, transparent 72%);
-    animation: waveFloatReverse 18s ease-in-out infinite;
-  }
-
   #root {
     position: relative;
     z-index: 1;
   }
 
-  @keyframes waveFloat {
-    0%,
-    100% {
-      transform: translate3d(0, 0, 0) scale(1);
+  .studio-wave-stage {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    transform: none;
+    pointer-events: none;
+    overflow: clip;
+    opacity: 0.54;
+    z-index: 0;
+  }
+
+  .studio-wave-stage::before,
+  .studio-wave-stage::after {
+    content: "";
+    position: absolute;
+    width: min(420px, 56vw);
+    height: 180px;
+    border-radius: 999px;
+    filter: blur(30px);
+    transform: translate3d(0, 0, 0);
+    will-change: transform;
+  }
+
+  .studio-wave-stage::before {
+    top: 3%;
+    left: -16%;
+    background:
+      radial-gradient(60% 84% at 22% 40%, hsl(249 82% 58% / 0.34) 0%, transparent 74%),
+      radial-gradient(66% 90% at 68% 52%, hsl(245 78% 54% / 0.28) 0%, transparent 76%);
+    animation: waveStageDrift 26s linear infinite;
+  }
+
+  .studio-wave-stage::after {
+    top: 60%;
+    left: 72%;
+    background:
+      radial-gradient(58% 82% at 30% 56%, hsl(248 84% 58% / 0.3) 0%, transparent 74%),
+      radial-gradient(62% 88% at 74% 42%, hsl(255 83% 62% / 0.24) 0%, transparent 76%);
+    animation: waveStageDriftReverse 30s linear infinite;
+    mix-blend-mode: screen;
+  }
+
+  @keyframes waveStageDrift {
+    0% {
+      transform: translate3d(-12vw, -2vh, 0) scale(0.95);
     }
-    50% {
-      transform: translate3d(3.5vw, -1.4vh, 0) scale(1.03);
+    35% {
+      transform: translate3d(26vw, 24vh, 0) scale(1.02);
+    }
+    70% {
+      transform: translate3d(52vw, 56vh, 0) scale(0.98);
+    }
+    100% {
+      transform: translate3d(86vw, 88vh, 0) scale(0.94);
     }
   }
 
-  @keyframes waveFloatReverse {
-    0%,
-    100% {
-      transform: translate3d(0, 0, 0) scale(1);
+  @keyframes waveStageDriftReverse {
+    0% {
+      transform: translate3d(18vw, 92vh, 0) scale(0.92);
     }
-    50% {
-      transform: translate3d(-3vw, 1.2vh, 0) scale(1.02);
+    30% {
+      transform: translate3d(-12vw, 62vh, 0) scale(1);
+    }
+    65% {
+      transform: translate3d(10vw, 30vh, 0) scale(0.96);
+    }
+    100% {
+      transform: translate3d(28vw, -8vh, 0) scale(0.9);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    body::before,
-    body::after {
+    .studio-wave-stage::before,
+    .studio-wave-stage::after {
       animation: none;
     }
   }
