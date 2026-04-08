@@ -5,7 +5,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { FileText, Send, Clock, Upload, X, Sparkles } from "lucide-react";
+import { FileText, Clock, Upload, X, Sparkles } from "lucide-react";
 import PlatformBadge from "@/components/ui/PlatformBadge";
 import GradientButton from "@/components/ui/GradientButton";
 import AIGenerator from "./AIGenerator";
@@ -16,16 +16,31 @@ import { getAllowedFormats, getFormatConfig, getPostConstraints, isCarouselForma
 
 const ALL_PLATFORMS = ["facebook", "instagram", "x", "linkedin", "tiktok"];
 
-export default function PostForm({ onSuccess }) {
+export default function PostForm({
+  onSuccess,
+  initialPlatforms = ["facebook"],
+  lockPlatforms = false,
+  initialPostFormat,
+  hideFormatSelector = false,
+  initialStrategyMode = false,
+  lockStrategyMode = false,
+  hideStrategySelector = false,
+}) {
+  const defaultPlatforms = Array.isArray(initialPlatforms) && initialPlatforms.length > 0
+    ? initialPlatforms
+    : ["facebook"];
+  const defaultAllowedFormats = getAllowedFormats(defaultPlatforms);
+  const defaultPostFormat = initialPostFormat && defaultAllowedFormats.includes(initialPostFormat)
+    ? initialPostFormat
+    : defaultAllowedFormats[0] || "image";
+
   const [content, setContent] = useState("");
-  const [platforms, setPlatforms] = useState(["facebook"]);
-  const [postFormat, setPostFormat] = useState(() => getAllowedFormats(["facebook"])[0] || "image");
+  const [platforms, setPlatforms] = useState(defaultPlatforms);
+  const [postFormat, setPostFormat] = useState(defaultPostFormat);
   const [carouselSlides, setCarouselSlides] = useState([]);
   const [mediaUrls, setMediaUrls] = useState([]);
   const [hashtags, setHashtags] = useState("");
-  const [isScheduled, setIsScheduled] = useState(false);
-  const [scheduledDate, setScheduledDate] = useState("");
-  const [isStrategyMode, setIsStrategyMode] = useState(false);
+  const [isStrategyMode, setIsStrategyMode] = useState(initialStrategyMode);
   const [strategyStartDate, setStrategyStartDate] = useState("");
   const [strategyEndDate, setStrategyEndDate] = useState("");
   const [strategyPostCount, setStrategyPostCount] = useState(6);
@@ -49,6 +64,9 @@ export default function PostForm({ onSuccess }) {
   }, [allowedFormats, postFormat]);
 
   const togglePlatform = (p) => {
+    if (lockPlatforms) {
+      return;
+    }
     setPlatforms(prev => prev.includes(p) ? prev.filter(x => x !== p) : [...prev, p]);
   };
 
@@ -280,8 +298,8 @@ Réponds strictement en JSON avec ce format:
           carousel_slides: isCarousel ? carouselSlides : [],
           media_urls: mediaUrls,
           hashtags: Array.isArray(strategyPost.hashtags) ? strategyPost.hashtags : normalizedHashtags,
-          status: "scheduled",
-          scheduled_date: strategyDates[idx],
+          status: "draft",
+          scheduled_date: null,
           published_date: null,
           likes: 0,
           comments: 0,
@@ -292,18 +310,16 @@ Réponds strictement en JSON avec ce format:
       queryClient.invalidateQueries({ queryKey: ["posts"] });
       toast({
         title: "Stratégie créée",
-        description: `${strategyDates.length} posts ont été planifiés automatiquement.`,
+        description: `${strategyDates.length} posts ont ete ajoutes a la file d'attente.`,
       });
 
       setContent("");
-      setPlatforms(["facebook"]);
-      setPostFormat(getAllowedFormats(["facebook"])[0] || "image");
+      setPlatforms(defaultPlatforms);
+      setPostFormat(defaultPostFormat);
       setCarouselSlides([]);
       setMediaUrls([]);
       setHashtags("");
-      setIsScheduled(false);
-      setScheduledDate("");
-      setIsStrategyMode(false);
+      setIsStrategyMode(initialStrategyMode);
       setStrategyStartDate("");
       setStrategyEndDate("");
       setStrategyPostCount(6);
@@ -315,124 +331,48 @@ Réponds strictement en JSON avec ce format:
     }
   };
 
-  const handleSubmit = async (status) => {
-    if (isStrategyMode && status !== "draft") {
+  const handleSubmit = async () => {
+    if (isStrategyMode) {
       await createStrategyPosts();
       return;
     }
 
-    if (status === "draft") {
-      if (platforms.length === 0) {
-        toast({ title: "Erreur", description: "Sélectionnez au moins une plateforme", variant: "destructive" });
-        return;
-      }
-
-      setSaving(true);
-      try {
-        const isCarousel = isCarouselFormat(postFormat);
-        await appClient.entities.Post.create({
-          content: content.trim() || "(Brouillon en attente)",
-          platforms,
-          post_format: postFormat,
-          is_carousel: isCarousel,
-          carousel_slides: isCarousel ? carouselSlides : [],
-          media_urls: mediaUrls,
-          hashtags: hashtags.split(/\s+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`)),
-          status: "draft",
-          scheduled_date: null,
-          published_date: null,
-          likes: 0,
-          comments: 0,
-          shares: 0,
-        });
-        queryClient.invalidateQueries({ queryKey: ["posts"] });
-        toast({ title: "Ajouté à la file d'attente", description: "Le brouillon est prêt à être édité ou planifié." });
-
-        setContent("");
-        setPlatforms(["facebook"]);
-        setPostFormat(getAllowedFormats(["facebook"])[0] || "image");
-        setCarouselSlides([]);
-        setMediaUrls([]);
-        setHashtags("");
-        setIsScheduled(false);
-        setScheduledDate("");
-        onSuccess?.();
-      } finally {
-        setSaving(false);
-      }
-      return;
-    }
-
-    if (!content.trim() || platforms.length === 0) {
-      toast({ title: "Erreur", description: "Ajoutez du contenu et sélectionnez au moins une plateforme", variant: "destructive" });
-      return;
-    }
-
-    if (content.trim().length > constraints.maxContentLength) {
-      toast({
-        title: "Contenu trop long",
-        description: `La limite est de ${constraints.maxContentLength} caractères pour ce format/ces plateformes.`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const carouselMediaCount = carouselSlides.filter((slide) => slide.image_url).length;
-    const mediaCount = isCarouselFormat(postFormat) ? carouselMediaCount : mediaUrls.length;
-
-    if (isCarouselFormat(postFormat) && carouselMediaCount > 10) {
-      toast({
-        title: "Carousel trop long",
-        description: "Un carousel peut contenir au maximum 10 slides.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (mediaCount < constraints.minMedia) {
-      toast({
-        title: "Média requis",
-        description: "Ajoutez un média conforme au format sélectionné.",
-        variant: "destructive",
-      });
-      return;
-    }
-
-    if (constraints.maxMedia > 0 && mediaCount > constraints.maxMedia) {
-      toast({
-        title: "Trop de médias",
-        description: `Ce format accepte au maximum ${constraints.maxMedia} média(s).`,
-        variant: "destructive",
-      });
+    if (platforms.length === 0) {
+      toast({ title: "Erreur", description: "Sélectionnez au moins une plateforme", variant: "destructive" });
       return;
     }
 
     setSaving(true);
-    const isCarousel = isCarouselFormat(postFormat);
-    const postData = {
-      content,
-      platforms,
-      post_format: postFormat,
-      is_carousel: isCarousel,
-      carousel_slides: isCarousel ? carouselSlides : [],
-      media_urls: mediaUrls,
-      hashtags: hashtags.split(/\s+/).filter(Boolean).map(t => t.startsWith("#") ? t : `#${t}`),
-      status,
-      scheduled_date: status === "scheduled" ? scheduledDate : null,
-      published_date: status === "published" ? new Date().toISOString() : null,
-      likes: status === "published" ? Math.floor(Math.random() * 500) : 0,
-      comments: status === "published" ? Math.floor(Math.random() * 50) : 0,
-      shares: status === "published" ? Math.floor(Math.random() * 30) : 0,
-    };
-    await appClient.entities.Post.create(postData);
-    queryClient.invalidateQueries({ queryKey: ["posts"] });
-    toast({ title: "Succès!", description: status === "published" ? "Post publié avec succès" : status === "scheduled" ? "Post planifié" : "Brouillon sauvegardé" });
-    // Reset
-    setContent(""); setPlatforms(["facebook"]); setPostFormat(getAllowedFormats(["facebook"])[0] || "image");
-    setCarouselSlides([]); setMediaUrls([]); setHashtags("");
-    setIsScheduled(false); setScheduledDate("");
-    setSaving(false);
-    onSuccess?.();
+    try {
+      const isCarousel = isCarouselFormat(postFormat);
+      await appClient.entities.Post.create({
+        content: content.trim() || "(Brouillon en attente)",
+        platforms,
+        post_format: postFormat,
+        is_carousel: isCarousel,
+        carousel_slides: isCarousel ? carouselSlides : [],
+        media_urls: mediaUrls,
+        hashtags: hashtags.split(/\s+/).filter(Boolean).map((t) => (t.startsWith("#") ? t : `#${t}`)),
+        status: "draft",
+        scheduled_date: null,
+        published_date: null,
+        likes: 0,
+        comments: 0,
+        shares: 0,
+      });
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      toast({ title: "Ajoute a la file d'attente", description: "Le post est pret a etre edite, planifie ou publie depuis la file." });
+
+      setContent("");
+      setPlatforms(defaultPlatforms);
+      setPostFormat(defaultPostFormat);
+      setCarouselSlides([]);
+      setMediaUrls([]);
+      setHashtags("");
+      onSuccess?.();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -440,9 +380,16 @@ Réponds strictement en JSON avec ce format:
       {/* Platforms */}
       <div>
         <Label className="text-sm font-semibold text-foreground mb-3 block">Plateformes</Label>
-        <p className="mb-2 text-[11px] text-muted-foreground">
-          Vous pouvez en sélectionner plusieurs. Le post sera publié sur tous les réseaux choisis en même temps.
-        </p>
+        {!lockPlatforms && (
+          <p className="mb-2 text-[11px] text-muted-foreground">
+            Vous pouvez en sélectionner plusieurs. Le post sera publié sur tous les réseaux choisis en même temps.
+          </p>
+        )}
+        {lockPlatforms && (
+          <p className="mb-2 text-[11px] text-muted-foreground">
+            Plateforme verrouillée pour cette création.
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           {ALL_PLATFORMS.map(p => (
             <PlatformBadge key={p} platform={p} selected={platforms.includes(p)} onClick={() => togglePlatform(p)} />
@@ -451,32 +398,43 @@ Réponds strictement en JSON avec ce format:
         <p className="mt-2 text-[11px] text-muted-foreground">
           Réseaux sélectionnés: {platforms.length > 0 ? platforms.join(", ") : "aucun"}
         </p>
+        <div className="mt-3 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs text-foreground">
+          <p><span className="font-semibold">Plateforme visee:</span> {platforms.join(", ")}</p>
+          <p className="mt-1 text-muted-foreground">Le post sera cree en file d'attente pour ces reseaux.</p>
+        </div>
 
         <div className="mt-4">
-          <Label className="text-sm font-semibold text-foreground mb-2 block">Format du post</Label>
-          <p className="mb-2 text-[11px] text-muted-foreground">
-            Formats disponibles selon la plateforme sélectionnée.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {formatOptions.map((formatOption) => (
-              <button
-                key={formatOption.value}
-                type="button"
-                onClick={() => setPostFormat(formatOption.value)}
-                className={[
-                  "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all",
-                  postFormat === formatOption.value
-                    ? "border-primary bg-primary text-white shadow-sm"
-                    : "border-border bg-card text-foreground hover:border-primary/50",
-                ].join(" ")}
-              >
-                {formatOption.label}
-              </button>
-            ))}
-            {formatOptions.length === 0 && (
-              <span className="text-xs text-muted-foreground">Aucun format disponible pour cette sélection.</span>
-            )}
-          </div>
+          {!hideFormatSelector && (
+            <>
+              <Label className="text-sm font-semibold text-foreground mb-2 block">Format du post</Label>
+              <p className="mb-2 text-[11px] text-muted-foreground">
+                Formats disponibles selon la plateforme sélectionnée.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {formatOptions.map((formatOption) => (
+                  <button
+                    key={formatOption.value}
+                    type="button"
+                    onClick={() => setPostFormat(formatOption.value)}
+                    className={[
+                      "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all",
+                      postFormat === formatOption.value
+                        ? "border-primary bg-primary text-white shadow-sm"
+                        : "border-border bg-card text-foreground hover:border-primary/50",
+                    ].join(" ")}
+                  >
+                    {formatOption.label}
+                  </button>
+                ))}
+                {formatOptions.length === 0 && (
+                  <span className="text-xs text-muted-foreground">Aucun format disponible pour cette sélection.</span>
+                )}
+              </div>
+            </>
+          )}
+          {hideFormatSelector && (
+            <p className="mb-2 text-[11px] text-muted-foreground">Format verrouillé: {getFormatConfig(postFormat).label}</p>
+          )}
           {postFormat && (
             <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3 text-xs text-foreground">
               <p><span className="font-semibold">Dimensions :</span> {getFormatConfig(postFormat).dimensions}</p>
@@ -571,20 +529,28 @@ Réponds strictement en JSON avec ce format:
       )}
 
       {/* Schedule */}
-      <button
-        type="button"
-        onClick={() => setIsStrategyMode((prev) => !prev)}
-        className="flex w-full items-center gap-3 rounded-xl border border-border bg-muted/50 p-4 text-left transition-colors hover:bg-muted/70"
-      >
-        <Clock className="w-5 h-5 text-primary" />
-        <div className="flex-1">
-          <Label className="text-sm font-semibold">Créer une stratégie</Label>
-          <p className="text-xs text-muted-foreground">Planifiez plusieurs posts sur une durée choisie</p>
-        </div>
-        <div onClick={(e) => e.stopPropagation()}>
-          <Switch checked={isStrategyMode} onCheckedChange={setIsStrategyMode} />
-        </div>
-      </button>
+      {!hideStrategySelector && (
+        <button
+          type="button"
+          onClick={() => {
+            if (lockStrategyMode) {
+              return;
+            }
+            setIsStrategyMode((prev) => !prev);
+          }}
+          className="flex w-full items-center gap-3 rounded-xl border border-border bg-muted/50 p-4 text-left transition-colors hover:bg-muted/70"
+          disabled={lockStrategyMode}
+        >
+          <Clock className="w-5 h-5 text-primary" />
+          <div className="flex-1">
+            <Label className="text-sm font-semibold">Créer une stratégie</Label>
+            <p className="text-xs text-muted-foreground">Planifiez plusieurs posts sur une durée choisie</p>
+          </div>
+          <div onClick={(e) => e.stopPropagation()}>
+            <Switch checked={isStrategyMode} onCheckedChange={(value) => !lockStrategyMode && setIsStrategyMode(value)} />
+          </div>
+        </button>
+      )}
 
       {isStrategyMode && (
         <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/30 p-4 md:grid-cols-3">
@@ -643,51 +609,19 @@ Réponds strictement en JSON avec ce format:
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => setIsScheduled((prev) => !prev)}
-        className="flex w-full items-center gap-3 rounded-xl border border-border bg-muted/50 p-4 text-left transition-colors hover:bg-muted/70"
-        disabled={isStrategyMode}
-      >
-        <Clock className="w-5 h-5 text-primary" />
-        <div className="flex-1">
-          <Label className="text-sm font-semibold">Planifier la publication</Label>
-          <p className="text-xs text-muted-foreground">
-            {isStrategyMode ? "Désactivé car le mode stratégie est actif" : "Choisissez une date et heure"}
-          </p>
-        </div>
-        <div onClick={(e) => e.stopPropagation()}>
-          <Switch checked={isScheduled} onCheckedChange={setIsScheduled} />
-        </div>
-      </button>
-
-      {isScheduled && (
-        <Input
-          type="datetime-local"
-          value={scheduledDate}
-          onChange={(e) => setScheduledDate(e.target.value)}
-          className="bg-card border-border"
-        />
-      )}
-
       {/* Actions */}
       <div className="flex flex-wrap gap-3 pt-2">
         <GradientButton
-          onClick={() => handleSubmit(isScheduled ? "scheduled" : "published")}
+          onClick={handleSubmit}
           disabled={saving}
         >
           {saving ? (
             <span className="animate-pulse">Traitement...</span>
           ) : isStrategyMode ? (
-            <><Clock className="w-4 h-4" /> Créer la stratégie</>
-          ) : isScheduled ? (
-            <><Clock className="w-4 h-4" /> Planifier</>
+            <><Clock className="w-4 h-4" /> Ajouter la strategie a la file d'attente</>
           ) : (
-            <><Send className="w-4 h-4" /> {platforms.length > 1 ? `Publier sur ${platforms.length} plateformes` : "Publier maintenant"}</>
+            <>Ajouter a la file d'attente</>
           )}
-        </GradientButton>
-        <GradientButton variant="secondary" onClick={() => handleSubmit("draft")} disabled={saving}>
-          Ajouter a la file d'attente
         </GradientButton>
       </div>
     </motion.div>

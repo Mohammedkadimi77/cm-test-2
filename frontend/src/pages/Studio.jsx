@@ -9,7 +9,7 @@ import InstagramSim from "@/components/simulation/InstagramSim";
 import TwitterSim from "@/components/simulation/TwitterSim";
 import LinkedInSim from "@/components/simulation/LinkedInSim";
 import TikTokSim from "@/components/simulation/TikTokSim";
-import { includesPlatform, normalizeFormat } from "@/lib/post-constraints";
+import { getAllowedFormats, getFormatConfig, includesPlatform, normalizeFormat } from "@/lib/post-constraints";
 import { useToast } from "@/components/ui/use-toast";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameDay, isSameMonth, startOfMonth, startOfWeek, subMonths } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -65,6 +65,8 @@ export default function Studio() {
   const [queueScheduleValues, setQueueScheduleValues] = useState({});
   const [queueActionLoading, setQueueActionLoading] = useState({});
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedCreateFormat, setSelectedCreateFormat] = useState("");
+  const [createFlowMode, setCreateFlowMode] = useState("post");
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
   const queryClient = useQueryClient();
@@ -79,6 +81,13 @@ export default function Studio() {
     () => posts.filter((post) => includesPlatform(post.platforms || [], activePlatform)),
     [posts, activePlatform],
   );
+
+  const platformCreateFormats = useMemo(() => {
+    return getAllowedFormats([activePlatform]).map((formatValue) => ({
+      value: formatValue,
+      label: getFormatConfig(formatValue).label,
+    }));
+  }, [activePlatform]);
 
   const filteredPostsByStatus = useMemo(() => {
     return visiblePosts.filter((post) => {
@@ -276,6 +285,7 @@ Retourne un JSON avec:
                   onClick={() => {
                     setActivePlatform(platform);
                     setMode("simulation");
+                    setSelectedCreateFormat("");
                     if (platform === "instagram") {
                       setInstagramTab("posts");
                     }
@@ -296,19 +306,69 @@ Retourne un JSON avec:
                 <CalendarDays className="h-4 w-4" />
                 Calendrier
               </button>
-
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(true)}
-                style={actionButtonStyle}
-                className="rounded-xl border border-transparent"
-              >
-                <Plus className="h-4 w-4" />
-                Ajouter un post
-              </button>
             </div>
           </div>
         </div>
+
+        {mode === "simulation" && (
+          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-5">
+            <div className="space-y-4 text-center">
+              <div>
+                <h3 className="text-sm font-bold text-foreground">1. Choisissez le type de post</h3>
+                <p className="text-xs text-muted-foreground">Plateforme active: {activePlatform}</p>
+              </div>
+
+              <div className="flex flex-wrap justify-center gap-2">
+                {platformCreateFormats.map((formatOption) => (
+                  <button
+                    key={formatOption.value}
+                    type="button"
+                    onClick={() => setSelectedCreateFormat(formatOption.value)}
+                    className={[
+                      "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all",
+                      selectedCreateFormat === formatOption.value
+                        ? "border-primary bg-primary text-white shadow-sm"
+                        : "border-border bg-muted/30 text-foreground hover:border-primary/50",
+                    ].join(" ")}
+                  >
+                    {formatOption.label}
+                  </button>
+                ))}
+              </div>
+
+              {selectedCreateFormat && (
+                <div className="mx-auto w-full max-w-xl rounded-xl border border-border bg-muted/20 p-3">
+                  <p className="mb-2 text-sm font-semibold text-foreground">2. Choisissez le mode de création</p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateFlowMode("post");
+                        setIsModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Post unique
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreateFlowMode("strategy");
+                        setIsModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100"
+                    >
+                      <CalendarDays className="h-4 w-4" />
+                      Strategie
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {mode === "simulation" ? (
           <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-6">
@@ -653,7 +713,9 @@ Retourne un JSON avec:
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
           <div className="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-2xl border border-border bg-card p-4 shadow-2xl lg:p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-foreground">Ajouter un post</h3>
+              <h3 className="text-lg font-bold text-foreground">
+                {createFlowMode === "strategy" ? "Ajouter une strategie" : "Ajouter un post"}
+              </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
@@ -663,6 +725,14 @@ Retourne un JSON avec:
               </button>
             </div>
             <PostForm
+              key={`${activePlatform}-${selectedCreateFormat}-${createFlowMode}`}
+              initialPlatforms={[activePlatform]}
+              lockPlatforms
+              initialPostFormat={selectedCreateFormat || (platformCreateFormats[0]?.value || "image")}
+              hideFormatSelector
+              initialStrategyMode={createFlowMode === "strategy"}
+              lockStrategyMode
+              hideStrategySelector
               onSuccess={() => {
                 setIsModalOpen(false);
                 setMode("simulation");
