@@ -302,10 +302,10 @@ Retourne un JSON avec:
 
   return (
     <div className="min-h-screen bg-background p-4 lg:p-8">
-      <div className="mx-auto max-w-[1300px] space-y-6">
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-5">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
+      <div className="mx-auto max-w-[1300px] space-y-10">
+        <div className="mx-auto max-w-5xl px-1">
+          <div className="flex flex-col items-center gap-4">
+            <div className="flex flex-wrap items-center justify-center gap-2">
               {ALL_PLATFORMS.map((platform) => (
                 <PlatformBadge
                   key={platform}
@@ -323,13 +323,11 @@ Retourne un JSON avec:
                 />
               ))}
             </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-            </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-5">
+        {/* Section de creation guidee */}
+        <div className="mx-auto max-w-5xl px-1">
           <div className="space-y-4 text-center">
             <div>
               <h3 className="text-sm font-bold text-foreground">1. Choisissez le type de post</h3>
@@ -355,7 +353,7 @@ Retourne un JSON avec:
             </div>
 
             {selectedCreateFormat && (
-              <div className="mx-auto w-full max-w-xl rounded-xl border border-border bg-muted/20 p-3">
+              <div className="mx-auto w-full max-w-xl rounded-xl border border-border bg-transparent p-3 shadow-sm">
                 <p className="mb-2 text-sm font-semibold text-foreground">2. Choisissez le mode de création</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   <button
@@ -387,10 +385,9 @@ Retourne un JSON avec:
           </div>
         </div>
 
-        <div className="rounded-2xl border border-border bg-card p-4 shadow-sm lg:p-6">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-foreground">Simulation des posts</h2>
-              <div className="flex flex-wrap items-center gap-2">
+        <div className="mx-auto max-w-6xl px-1">
+            <div className="mb-4 flex items-center justify-center gap-3">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
                   <button
                     type="button"
@@ -593,16 +590,14 @@ Retourne un JSON avec:
                 </>,
               )
             )}
-          </div>
         </div>
+      </div>
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4">
           <div className="max-h-[92vh] w-full max-w-3xl overflow-auto rounded-2xl border border-border bg-card p-4 shadow-2xl lg:p-6">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-foreground">
-                {createFlowMode === "strategy" ? "Ajouter une strategie" : "Ajouter un post"}
-              </h3>
+             
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}

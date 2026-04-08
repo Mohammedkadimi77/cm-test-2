@@ -13,8 +13,8 @@ export default function GradientButton({
 }) {
   const variantClass =
     variant === "secondary"
-      ? "bg-muted text-foreground hover:bg-muted/80"
-      : "bg-gradient-to-r from-primary to-accent text-white hover:opacity-90";
+      ? "bg-violet-50 text-violet-800 border border-violet-200 hover:bg-violet-100"
+      : "primary-cta";
 
   return (
     <button

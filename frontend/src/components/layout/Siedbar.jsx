@@ -23,7 +23,7 @@ export default function Sidebar() {
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="p-5 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary via-sky-500 to-accent flex items-center justify-center shrink-0 shadow-[0_10px_24px_-12px_rgba(56,189,248,0.95)]">
           <Sparkles className="w-5 h-5 text-white" />
         </div>
         {!collapsed && (
@@ -50,8 +50,8 @@ export default function Sidebar() {
                 relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium
                 transition-all duration-200 group
                 ${isActive
-                  ? "bg-gradient-to-r from-primary/20 to-accent/10 text-white"
-                  : "text-sidebar-foreground/70 hover:text-white hover:bg-sidebar-accent"
+                  ? "bg-gradient-to-r from-primary/20 to-accent/10 text-white shadow-[0_12px_30px_-22px_rgba(56,189,248,0.9)]"
+                  : "text-sidebar-foreground/72 hover:text-white hover:bg-sidebar-accent/85"
                 }
               `}
             >
@@ -86,7 +86,7 @@ export default function Sidebar() {
       {/* Mobile hamburger */}
       <button
         onClick={() => setMobileOpen(true)}
-        className="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-xl bg-sidebar-background text-white shadow-lg"
+        className="lg:hidden fixed top-4 left-4 z-50 p-2 rounded-xl border border-sidebar-border bg-sidebar-background/95 text-white shadow-lg backdrop-blur"
       >
         <Menu className="w-5 h-5" />
       </button>
@@ -112,7 +112,7 @@ export default function Sidebar() {
             animate={{ x: 0 }}
             exit={{ x: -280 }}
             transition={{ type: "spring", damping: 25, stiffness: 300 }}
-            className="lg:hidden fixed left-0 top-0 bottom-0 w-[260px] bg-sidebar-background z-50"
+            className="lg:hidden fixed left-0 top-0 bottom-0 w-[260px] border-r border-sidebar-border bg-sidebar-background/95 z-50 backdrop-blur-xl"
           >
             <button
               onClick={() => setMobileOpen(false)}
@@ -127,7 +127,7 @@ export default function Sidebar() {
 
       {/* Desktop sidebar */}
       <aside
-        className={`hidden lg:block fixed left-0 top-0 bottom-0 bg-sidebar-background border-r border-sidebar-border z-30 transition-all duration-300 ${
+        className={`hidden lg:block fixed left-0 top-0 bottom-0 bg-sidebar-background/92 border-r border-sidebar-border z-30 transition-all duration-300 backdrop-blur-xl ${
           collapsed ? "w-[72px]" : "w-[240px]"
         }`}
       >
