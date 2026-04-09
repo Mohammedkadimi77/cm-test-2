@@ -57,7 +57,7 @@ export default function InstagramSim({ post }) {
 
       {/* Media */}
       <div className={[
-        "relative bg-gray-100 overflow-hidden",
+        "relative bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden group",
         isReel || isStory ? "aspect-[9/16]" : "aspect-square",
       ].join(" ")}>
         {isCarousel && slides.length > 0 ? (
@@ -65,24 +65,32 @@ export default function InstagramSim({ post }) {
             {slides[carouselIdx]?.image_url ? (
               <img src={slides[carouselIdx].image_url} alt="" className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full flex items-center justify-center text-gray-400">📷</div>
+              <div className="w-full h-full flex items-center justify-center text-gray-400 bg-gradient-to-br from-gray-100 to-gray-200">📷</div>
             )}
+            {/* Cadre élégant autour de l'image */}
+            <div className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-gray-300/50" />
             {slides.length > 1 && (
               <>
-                <button onClick={() => setCarouselIdx(Math.max(0, carouselIdx - 1))} disabled={carouselIdx === 0} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/80 flex items-center justify-center disabled:opacity-0">
+                <button onClick={() => setCarouselIdx(Math.max(0, carouselIdx - 1))} disabled={carouselIdx === 0} className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/85 flex items-center justify-center disabled:opacity-0 hover:bg-white shadow-md transition-all">
                   <ChevronLeft className="w-4 h-4" />
                 </button>
-                <button onClick={() => setCarouselIdx(Math.min(slides.length - 1, carouselIdx + 1))} disabled={carouselIdx === slides.length - 1} className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/80 flex items-center justify-center disabled:opacity-0">
+                <button onClick={() => setCarouselIdx(Math.min(slides.length - 1, carouselIdx + 1))} disabled={carouselIdx === slides.length - 1} className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/85 flex items-center justify-center disabled:opacity-0 hover:bg-white shadow-md transition-all">
                   <ChevronRight className="w-4 h-4" />
                 </button>
-                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
-                  {slides.map((_, i) => <div key={i} className={`w-1.5 h-1.5 rounded-full ${i === carouselIdx ? "bg-blue-500" : "bg-white/60"}`} />)}
+                <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1 px-2 py-1 bg-black/30 rounded-full backdrop-blur-sm">
+                  {slides.map((_, i) => <div key={i} className={`w-1.5 h-1.5 rounded-full transition-all ${i === carouselIdx ? "bg-blue-400 w-3" : "bg-white/60"}`} />)}
+                </div>
+                <div className="absolute top-3 right-3 bg-black/50 px-2 py-1 rounded-full text-[11px] font-semibold text-white backdrop-blur-sm">
+                  {carouselIdx + 1}/{slides.length}
                 </div>
               </>
             )}
           </>
         ) : images.length > 0 ? (
-          <img src={images[0]} alt="" className="w-full h-full object-cover" />
+          <>
+            <img src={images[0]} alt="" className="w-full h-full object-cover" />
+            <div className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-gray-300/50" />
+          </>
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-100 to-pink-100">
             <span className="text-4xl">📷</span>

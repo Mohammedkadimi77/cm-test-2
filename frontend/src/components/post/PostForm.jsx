@@ -22,6 +22,7 @@ export default function PostForm({
   initialPlatforms = ["facebook"],
   lockPlatforms = false,
   initialPostFormat,
+  initialMediaFile = null,
   hideFormatSelector = false,
   initialStrategyMode = false,
   lockStrategyMode = false,
@@ -48,6 +49,7 @@ export default function PostForm({
   const [strategyUseAI, setStrategyUseAI] = useState(false);
   const [strategyAIPrompt, setStrategyAIPrompt] = useState("");
   const [saving, setSaving] = useState(false);
+  const [isBootstrappingMedia, setIsBootstrappingMedia] = useState(false);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -89,6 +91,23 @@ export default function PostForm({
   };
 
   const isPdfFormat = postFormat === "pdf";
+
+  useEffect(() => {
+    const applyInitialMedia = async () => {
+      if (!initialMediaFile) {
+        return;
+      }
+
+      setIsBootstrappingMedia(true);
+      try {
+        await handleImageUpload(initialMediaFile);
+      } finally {
+        setIsBootstrappingMedia(false);
+      }
+    };
+
+    applyInitialMedia();
+  }, [initialMediaFile]);
 
   const getFileName = (url) => {
     const fileName = url.split("/").pop() || url;
@@ -647,9 +666,9 @@ Réponds strictement en JSON avec ce format:
       <div className="flex flex-wrap gap-3 pt-2">
         <GradientButton
           onClick={handleSubmit}
-          disabled={saving}
+          disabled={saving || isBootstrappingMedia}
         >
-          {saving ? (
+          {saving || isBootstrappingMedia ? (
             <span className="animate-pulse">Traitement...</span>
           ) : isStrategyMode ? (
             <><Clock className="w-4 h-4" /> Ajouter la strategie a la file d'attente</>

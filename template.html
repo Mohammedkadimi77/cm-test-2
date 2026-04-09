@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Devaito · Carousel 9 · The Complete Ecosystem · 4:5</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background:#0d0d0d;
+  display:flex;flex-wrap:wrap;justify-content:center;
+  gap:40px;padding:50px 20px;
+}
+
+:root{
+  --purple:#472af2;
+  --magenta:#dc01e5;
+  --dark:#0a0a0a;
+  --muted:rgba(0,0,0,.42);
+  --slate:#94a3b8;
+  --text2:#555;
+  --card-bg:rgba(255,255,255,.84);
+  --card-border:rgba(0,0,0,.07);
+  --grad:linear-gradient(135deg,#472af2,#9b30ff,#dc01e5);
+  --grad-cta:linear-gradient(90deg,#472af2,#dc01e5);
+  --noise-url:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/feTurbulence%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+.wrap{position:relative;}
+.wrap::before{
+  content:attr(data-n);display:block;margin-bottom:10px;
+  font-family:'Inter',sans-serif;font-size:11px;font-weight:600;
+  letter-spacing:2px;text-transform:uppercase;color:#555;
+}
+
+/* ====== SLIDE FRAME 4:5 = 1080×1350 ====== */
+.s{
+  width:1080px;height:1350px;
+  position:relative;overflow:hidden;
+  font-family:'Poppins',sans-serif;flex-shrink:0;
+}
+
+/* BACKGROUNDS */
+.bg1{background:radial-gradient(ellipse at 18% 0%,#c8b4ff 0%,#ddd0ff 28%,#f0e8ff 55%,#f9f4ff 75%,#fff 100%);}
+.bg2{background:radial-gradient(ellipse at 15% 8%,#c8b4ff 0%,#ddd0ff 25%,#f0e8ff 52%,#fce8ff 72%,#fff 100%);}
+.bg3{background:radial-gradient(ellipse at 82% 0%,#f8c4ff 0%,#fce4ff 30%,#fef0ff 55%,#fff8ff 75%,#fff 100%);}
+
+/* SLIDE 1 special — geometric bold */
+.bg-s1{background:#fff;}
+
+/* Noise */
+.s::before{
+  content:'';position:absolute;inset:0;
+  background-image:var(--noise-url);
+  background-size:300px;opacity:.03;pointer-events:none;z-index:1;
+}
+
+/* Glows */
+.glow-br{
+  position:absolute;width:680px;height:680px;border-radius:50%;
+  background:radial-gradient(circle,rgba(220,1,229,.13) 0%,transparent 65%);
+  bottom:-200px;right:-130px;pointer-events:none;z-index:0;
+}
+.glow-bl{
+  position:absolute;width:680px;height:680px;border-radius:50%;
+  background:radial-gradient(circle,rgba(71,42,242,.12) 0%,transparent 65%);
+  bottom:-200px;left:-130px;pointer-events:none;z-index:0;
+}
+.glow-tr{
+  position:absolute;width:560px;height:560px;border-radius:50%;
+  background:radial-gradient(circle,rgba(71,42,242,.1) 0%,transparent 65%);
+  top:-140px;right:-100px;pointer-events:none;z-index:0;
+}
+
+/* ====== WATERMARKS ====== */
+.wm{
+  position:absolute;font-family:'Poppins',sans-serif;
+  font-weight:900;opacity:.042;pointer-events:none;z-index:0;
+  white-space:nowrap;color:var(--dark);line-height:1;
+}
+
+/* ====== CONTENT LAYER ====== */
+.c{
+  position:absolute;inset:0;z-index:2;
+  padding:72px 80px;
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+
+/* ====== PILL / TAG ====== */
+.pill{
+  display:inline-flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.9);
+  border:1.5px solid rgba(0,0,0,.09);
+  border-radius:100px;padding:10px 26px;
+  width:fit-content;backdrop-filter:blur(10px);
+}
+.pill-dot{width:9px;height:9px;border-radius:50%;background:var(--purple);flex-shrink:0;}
+.pill-dot-m{width:9px;height:9px;border-radius:50%;background:var(--magenta);flex-shrink:0;}
+.pill svg{width:17px;height:17px;flex-shrink:0;color:var(--purple);}
+.pill-text{font-family:'Inter',sans-serif;font-size:20px;font-weight:700;color:#111;}
+
+.tag{
+  display:inline-flex;align-items:center;gap:10px;
+  padding:10px 22px;border-radius:100px;
+  background:rgba(71,42,242,.08);
+  border:1.5px solid rgba(71,42,242,.14);
+  width:fit-content;
+}
+.tag svg{width:16px;height:16px;flex-shrink:0;color:var(--purple);}
+.tag-text{font-family:'Inter',sans-serif;font-size:17px;font-weight:700;color:var(--purple);text-transform:uppercase;letter-spacing:1.5px;}
+
+/* Module number badge */
+.mod-num{
+  position:absolute;top:72px;right:80px;
+  width:56px;height:56px;border-radius:16px;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(71,42,242,.07);border:1.5px solid rgba(71,42,242,.14);
+  font-family:'Poppins',sans-serif;font-weight:900;font-size:26px;
+  color:var(--purple);z-index:3;
+}
+
+/* ====== SLIDE 1 — CREATIVE GEOMETRIC ====== */
+/* Big diagonal gradient band */
+.s1-band{
+  position:absolute;
+  width:900px;height:900px;
+  border-radius:60px;
+  background:var(--grad);
+  opacity:.06;
+  top:-300px;right:-260px;
+  transform:rotate(28deg);
+  pointer-events:none;z-index:0;
+}
+.s1-band2{
+  position:absolute;
+  width:600px;height:600px;
+  border-radius:50px;
+  background:linear-gradient(135deg,#dc01e5,#472af2);
+  opacity:.04;
+  bottom:-200px;left:-160px;
+  transform:rotate(-18deg);
+  pointer-events:none;z-index:0;
+}
+
+/* Module orbit graphic */
+.orbit-wrap{
+  position:absolute;
+  width:520px;height:520px;
+  bottom:-80px;right:-80px;
+  z-index:0;pointer-events:none;
+}
+.orbit-ring{
+  position:absolute;inset:0;border-radius:50%;
+  border:1.5px solid rgba(71,42,242,.1);
+}
+.orbit-ring2{
+  position:absolute;
+  inset:60px;border-radius:50%;
+  border:1.5px solid rgba(220,1,229,.07);
+}
+.orbit-center{
+  position:absolute;
+  width:90px;height:90px;border-radius:24px;
+  top:50%;left:50%;transform:translate(-50%,-50%);
+  background:var(--grad);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 32px rgba(71,42,242,.3);
+}
+.orbit-dot{
+  position:absolute;width:44px;height:44px;border-radius:14px;
+  background:rgba(255,255,255,.95);border:1.5px solid rgba(71,42,242,.12);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(71,42,242,.1);
+}
+.orbit-dot svg{width:20px;height:20px;}
+
+/* Module pills for slide 1 */
+.mod-grid{display:flex;flex-direction:column;gap:10px;}
+.mod-row{display:flex;gap:10px;}
+.mod-pill{
+  flex:1;display:flex;align-items:center;gap:12px;
+  padding:18px 22px;border-radius:16px;
+  background:rgba(255,255,255,.88);
+  border:1.5px solid rgba(71,42,242,.1);
+  backdrop-filter:blur(8px);
+}
+.mod-pill-icon{
+  width:40px;height:40px;border-radius:12px;
+  background:var(--grad);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  box-shadow:0 4px 12px rgba(71,42,242,.2);
+}
+.mod-pill-icon svg{width:18px;height:18px;}
+.mod-pill-txt{font-family:'Inter',sans-serif;font-size:20px;font-weight:700;color:var(--dark);}
+
+/* ====== ECO CARD (slides 2-7) ====== */
+.eco-card{
+  background:var(--card-bg);border:1.5px solid var(--card-border);
+  border-radius:22px;padding:34px 38px;
+  backdrop-filter:blur(8px);
+  box-shadow:0 2px 20px rgba(71,42,242,.05);
+  width:100%;
+}
+.eco-head{display:flex;align-items:center;gap:18px;margin-bottom:22px;}
+.eco-icon{
+  width:64px;height:64px;border-radius:18px;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--grad);flex-shrink:0;
+  box-shadow:0 6px 20px rgba(71,42,242,.25);
+}
+.eco-icon svg{width:30px;height:30px;}
+.eco-title{font-family:'Poppins',sans-serif;font-size:34px;font-weight:800;letter-spacing:-.02em;color:var(--dark);}
+
+/* Feature list */
+.eco-feats{display:flex;flex-direction:column;gap:10px;}
+.ef{
+  display:flex;align-items:flex-start;gap:14px;
+  font-family:'Inter',sans-serif;font-size:24px;color:var(--text2);line-height:1.45;
+}
+.ef svg{width:22px;height:22px;flex-shrink:0;margin-top:3px;stroke:var(--purple);}
+
+/* Tagline at bottom */
+.eco-tagline{
+  margin-top:22px;padding-top:18px;
+  border-top:1.5px solid rgba(71,42,242,.1);
+  font-family:'Poppins',sans-serif;font-size:26px;font-weight:700;color:var(--purple);
+}
+
+/* Agent sub-grid (slide 6) */
+.agent-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;}
+.agent-cell{
+  padding:20px 22px;border-radius:16px;
+  background:rgba(71,42,242,.03);border:1px solid rgba(71,42,242,.1);
+}
+.agent-lbl{
+  font-family:'Inter',sans-serif;font-size:15px;font-weight:700;
+  color:var(--purple);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px;
+}
+.agent-desc{
+  font-family:'Inter',sans-serif;font-size:20px;color:var(--text2);line-height:1.45;
+}
+
+/* ====== SLIDE 7 — DUAL CARDS ====== */
+.dual-stack{display:flex;flex-direction:column;gap:16px;flex:1;justify-content:center;}
+
+/* ====== SLIDE 8 — CTA ====== */
+.pill-stack{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px;}
+.list-pill{
+  padding:10px 22px;border-radius:100px;
+  font-family:'Inter',sans-serif;font-size:19px;font-weight:600;
+  background:var(--card-bg);border:1.5px solid rgba(71,42,242,.12);
+  color:var(--purple);
+}
+.cta-bar{
+  display:inline-flex;align-items:center;gap:16px;
+  padding:22px 48px;border-radius:16px;
+  background:var(--grad-cta);color:#fff;
+  box-shadow:0 4px 28px rgba(71,42,242,.3);
+}
+.cta-bar span{font-family:'Inter',sans-serif;font-size:28px;font-weight:700;}
+
+/* ====== BOTTOM ====== */
+.bottom{display:flex;align-items:flex-end;justify-content:flex-start;}
+.logo-img{height:40px;width:auto;}
+
+/* ====== PAGINATION ====== */
+.pag{
+  position:absolute;bottom:46px;left:50%;transform:translateX(-50%);
+  display:flex;gap:6px;z-index:3;
+}
+.pag b{width:7px;height:7px;border-radius:50%;background:rgba(0,0,0,.12);display:block;}
+.pag b.on{width:24px;border-radius:4px;background:var(--purple);}
+.snum{
+  position:absolute;bottom:48px;right:80px;z-index:3;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:600;
+  color:var(--slate);letter-spacing:1px;
+}
+
+/* Check icon reusable */
+.ck{width:22px;height:22px;flex-shrink:0;margin-top:3px;}
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     SLIDE 1 — HOOK creative light
+     ============================================================ -->
+<div class="wrap" data-n="Slide 1 · Hook">
+<div class="s bg-s1">
+  <div class="s1-band"></div>
+  <div class="s1-band2"></div>
+  <div class="glow-tr"></div>
+
+  <!-- Orbit graphic bottom-right -->
+  <div class="orbit-wrap">
+    <div class="orbit-ring"></div>
+    <div class="orbit-ring2"></div>
+    <div class="orbit-center">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <!-- Orbiting dots -->
+    <div class="orbit-dot" style="top:12%;left:50%;transform:translateX(-50%);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#472af2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+    </div>
+    <div class="orbit-dot" style="top:50%;right:4%;transform:translateY(-50%);">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#dc01e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    </div>
+    <div class="orbit-dot" style="bottom:16%;left:20%;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#472af2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10z"/></svg>
+    </div>
+    <div class="orbit-dot" style="top:24%;left:10%;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#dc01e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+  </div>
+
+  <div class="wm" style="font-size:170px;top:5%;right:-6%;transform:rotate(4deg);color:var(--purple);">ECOSYSTEM</div>
+
+  <div class="c">
+    <div>
+      <div class="pill">
+        <span class="pill-dot"></span>
+        <span class="pill-text">The Full Ecosystem</span>
+      </div>
+    </div>
+
+    <div>
+      <!-- Big headline -->
+      <div style="font-family:'Poppins',sans-serif;font-weight:900;font-size:100px;line-height:.88;letter-spacing:-.045em;color:var(--dark);margin-bottom:20px;">
+        The complete<br><span style="color:var(--purple);">Devaito</span><br>ecosystem.
+      </div>
+      <div style="width:90px;height:3px;background:rgba(71,42,242,.18);border-radius:2px;margin-bottom:22px;"></div>
+      <div style="font-family:'Inter',sans-serif;font-size:30px;font-weight:600;color:var(--muted);line-height:1.35;">
+        One platform. Everything you need.<br>Nothing you don't.
+      </div>
+    </div>
+
+    <!-- 6 modules mini grid -->
+    <div class="mod-grid">
+      <div class="mod-row">
+        <div class="mod-pill">
+          <div class="mod-pill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg>
+          </div>
+          <span class="mod-pill-txt">AI Site</span>
+        </div>
+        <div class="mod-pill">
+          <div class="mod-pill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+          </div>
+          <span class="mod-pill-txt">Store & Products</span>
+        </div>
+      </div>
+      <div class="mod-row">
+        <div class="mod-pill">
+          <div class="mod-pill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+          </div>
+          <span class="mod-pill-txt">3D & UGC</span>
+        </div>
+        <div class="mod-pill">
+          <div class="mod-pill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="13.5" r="2.5"/><circle cx="17.5" cy="13.5" r="2.5"/></svg>
+          </div>
+          <span class="mod-pill-txt">Branding</span>
+        </div>
+      </div>
+      <div class="mod-row">
+        <div class="mod-pill">
+          <div class="mod-pill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <span class="mod-pill-txt">AI Agents</span>
+        </div>
+        <div class="mod-pill">
+          <div class="mod-pill-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          </div>
+          <span class="mod-pill-txt">App + Global</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom" style="margin-top:16px;">
+      <img src="https://www.devaito.com/public//tenant/tenant9075b507-8538-4d3e-8db8-d7affee7e55b/2025/Jul/i1recqgMXWDBgdIN65SZSemRQmKySIXaUl9Kfar3.webp" class="logo-img" alt="Devaito">
+    </div>
+  </div>
+  <div class="pag"><b class="on"></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+  <span class="snum">1 / 8</span>
+</div></div>
+
+<!-- ============================================================
+     SLIDE 2 — AI SITE GENERATION
+     ============================================================ -->
+<div class="wrap" data-n="Slide 2 · AI Site Generation">
+<div class="s bg1">
+  <div class="glow-tr"></div>
+  <div class="glow-bl" style="opacity:.6;"></div>
+  <div class="wm" style="font-size:165px;top:6%;right:-6%;transform:rotate(-4deg);">GENERATE</div>
+  <div class="wm" style="font-size:110px;bottom:19%;left:-2%;transform:rotate(3deg);">MODULE 1</div>
+  <div class="mod-num">1</div>
+  <div class="c">
+    <div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span class="tag-text">Module 1 of 6</span>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;align-items:center;">
+      <div class="eco-card">
+        <div class="eco-head">
+          <div class="eco-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          </div>
+          <div class="eco-title">AI Site Generation</div>
+        </div>
+        <div class="eco-feats">
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Describe your business → get a full website</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>E-commerce or static. Fully responsive.</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Customize by voice or manually</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Send a screenshot → get a functional section</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Every element is editable</div>
+        </div>
+        <div class="eco-tagline">Your site. Your way. In minutes.</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <img src="https://www.devaito.com/public//tenant/tenant9075b507-8538-4d3e-8db8-d7affee7e55b/2025/Jul/i1recqgMXWDBgdIN65SZSemRQmKySIXaUl9Kfar3.webp" class="logo-img" alt="Devaito">
+    </div>
+  </div>
+  <div class="pag"><b></b><b class="on"></b><b></b><b></b><b></b><b></b><b></b><b></b></div>
+  <span class="snum">2 / 8</span>
+</div></div>
+
+<!-- ============================================================
+     SLIDE 3 — PRODUCT & STORE
+     ============================================================ -->
+<div class="wrap" data-n="Slide 3 · Products & Store">
+<div class="s bg2">
+  <div class="glow-br"></div>
+  <div class="glow-tr" style="opacity:.6;"></div>
+  <div class="wm" style="font-size:165px;top:6%;right:-7%;transform:rotate(5deg);">MANAGE</div>
+  <div class="wm" style="font-size:110px;bottom:19%;left:-2%;transform:rotate(-3deg);">MODULE 2</div>
+  <div class="mod-num">2</div>
+  <div class="c">
+    <div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+        <span class="tag-text">Module 2 of 6</span>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;align-items:center;">
+      <div class="eco-card">
+        <div class="eco-head">
+          <div class="eco-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+          </div>
+          <div class="eco-title">Product & Store Management</div>
+        </div>
+        <div class="eco-feats">
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Full admin: products, orders, clients, stats</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>1-click import from Shopify, Woo, Wix</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Browse millions of dropshipping products</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Connect Stripe, PayPal, bank transfers</div>
+        </div>
+        <div class="eco-tagline">Your store backend. Complete.</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <img src="https://www.devaito.com/public//tenant/tenant9075b507-8538-4d3e-8db8-d7affee7e55b/2025/Jul/i1recqgMXWDBgdIN65SZSemRQmKySIXaUl9Kfar3.webp" class="logo-img" alt="Devaito">
+    </div>
+  </div>
+  <div class="pag"><b></b><b></b><b class="on"></b><b></b><b></b><b></b><b></b><b></b></div>
+  <span class="snum">3 / 8</span>
+</div></div>
+
+<!-- ============================================================
+     SLIDE 4 — 3D & UGC
+     ============================================================ -->
+<div class="wrap" data-n="Slide 4 · 3D & UGC">
+<div class="s bg3">
+  <div class="glow-bl"></div>
+  <div class="wm" style="font-size:185px;top:6%;right:-8%;transform:rotate(-5deg);">CREATE</div>
+  <div class="wm" style="font-size:110px;bottom:19%;left:-2%;transform:rotate(3deg);">MODULE 3</div>
+  <div class="mod-num">3</div>
+  <div class="c">
+    <div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+        <span class="tag-text">Module 3 of 6</span>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;align-items:center;">
+      <div class="eco-card">
+        <div class="eco-head">
+          <div class="eco-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+          </div>
+          <div class="eco-title">3D Products & UGC Videos</div>
+        </div>
+        <div class="eco-feats">
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Product image → interactive 3D model</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Product image → UGC presentation video</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Choose a character or scan your face</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Add to product page in one click</div>
+        </div>
+        <div class="eco-tagline">Media that sells. Generated in seconds.</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <img src="https://www.devaito.com/public//tenant/tenant9075b507-8538-4d3e-8db8-d7affee7e55b/2025/Jul/i1recqgMXWDBgdIN65SZSemRQmKySIXaUl9Kfar3.webp" class="logo-img" alt="Devaito">
+    </div>
+  </div>
+  <div class="pag"><b></b><b></b><b></b><b class="on"></b><b></b><b></b><b></b><b></b></div>
+  <span class="snum">4 / 8</span>
+</div></div>
+
+<!-- ============================================================
+     SLIDE 5 — BRANDING
+     ============================================================ -->
+<div class="wrap" data-n="Slide 5 · Branding">
+<div class="s bg1">
+  <div class="glow-br"></div>
+  <div class="wm" style="font-size:185px;top:6%;right:-7%;transform:rotate(4deg);">BRAND</div>
+  <div class="wm" style="font-size:110px;bottom:19%;left:-2%;transform:rotate(-3deg);">MODULE 4</div>
+  <div class="mod-num">4</div>
+  <div class="c">
+    <div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="13.5" r="2.5"/><circle cx="17.5" cy="13.5" r="2.5"/><circle cx="12" cy="12" r="10"/></svg>
+        <span class="tag-text">Module 4 of 6</span>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;align-items:center;">
+      <div class="eco-card">
+        <div class="eco-head">
+          <div class="eco-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="2.5"/><circle cx="6.5" cy="13.5" r="2.5"/><circle cx="17.5" cy="13.5" r="2.5"/><circle cx="12" cy="12" r="10"/></svg>
+          </div>
+          <div class="eco-title">Full Branding from Your Logo</div>
+        </div>
+        <div class="eco-feats">
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Upload your logo. That's all.</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Color palette & typography generated</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Social media templates & marketing materials</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Mobile app design. Consistent everywhere.</div>
+        </div>
+        <div class="eco-tagline">Your identity. Automatic.</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <img src="https://www.devaito.com/public//tenant/tenant9075b507-8538-4d3e-8db8-d7affee7e55b/2025/Jul/i1recqgMXWDBgdIN65SZSemRQmKySIXaUl9Kfar3.webp" class="logo-img" alt="Devaito">
+    </div>
+  </div>
+  <div class="pag"><b></b><b></b><b></b><b></b><b class="on"></b><b></b><b></b><b></b></div>
+  <span class="snum">5 / 8</span>
+</div></div>
+
+<!-- ============================================================
+     SLIDE 6 — AI AGENTS
+     ============================================================ -->
+<div class="wrap" data-n="Slide 6 · AI Agents">
+<div class="s bg2">
+  <div class="glow-tr"></div>
+  <div class="wm" style="font-size:180px;top:6%;right:-7%;transform:rotate(-5deg);">AGENTS</div>
+  <div class="wm" style="font-size:110px;bottom:19%;left:-2%;transform:rotate(3deg);">MODULE 5</div>
+  <div class="mod-num">5</div>
+  <div class="c">
+    <div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span class="tag-text">Module 5 of 6</span>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;align-items:center;">
+      <div class="eco-card">
+        <div class="eco-head">
+          <div class="eco-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div class="eco-title">AI Agents</div>
+        </div>
+
+        <div class="agent-grid">
+          <div class="agent-cell">
+            <div class="agent-lbl">Marketing</div>
+            <div class="agent-desc">Creates posts → publishes on all platforms</div>
+          </div>
+          <div class="agent-cell">
+            <div class="agent-lbl">Support</div>
+            <div class="agent-desc">Replies to comments → handles emails 24/7</div>
+          </div>
+          <div class="agent-cell">
+            <div class="agent-lbl">Prospecting</div>
+            <div class="agent-desc">Finds leads on social → sends personalized DMs</div>
+          </div>
+          <div class="agent-cell">
+            <div class="agent-lbl">Voice & Sales</div>
+            <div class="agent-desc">Greets visitors → recommends → closes orders</div>
+          </div>
+        </div>
+
+        <div class="eco-tagline">Your team. 24/7. Zero payroll.</div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <img src="https://www.devaito.com/public//tenant/tenant9075b507-8538-4d3e-8db8-d7affee7e55b/2025/Jul/i1recqgMXWDBgdIN65SZSemRQmKySIXaUl9Kfar3.webp" class="logo-img" alt="Devaito">
+    </div>
+  </div>
+  <div class="pag"><b></b><b></b><b></b><b></b><b></b><b class="on"></b><b></b><b></b></div>
+  <span class="snum">6 / 8</span>
+</div></div>
+
+<!-- ============================================================
+     SLIDE 7 — APP + MULTILINGUAL
+     ============================================================ -->
+<div class="wrap" data-n="Slide 7 · App + Multilingual">
+<div class="s bg3">
+  <div class="glow-bl"></div>
+  <div class="wm" style="font-size:180px;top:6%;right:-7%;transform:rotate(4deg);">GLOBAL</div>
+  <div class="wm" style="font-size:110px;bottom:19%;left:-2%;transform:rotate(-3deg);">MODULE 6</div>
+  <div class="mod-num">6</div>
+  <div class="c">
+    <div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <span class="tag-text">Module 6 of 6</span>
+      </div>
+    </div>
+
+    <div class="dual-stack">
+      <!-- App card -->
+      <div class="eco-card">
+        <div class="eco-head" style="margin-bottom:16px;">
+          <div class="eco-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          </div>
+          <div class="eco-title">Native Mobile App</div>
+        </div>
+        <div class="eco-feats">
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>iOS & Android — auto-generated</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Matches your brand. Synced with store.</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Ready for App Store & Google Play</div>
+        </div>
+      </div>
+
+      <!-- Multilingual card -->
+      <div class="eco-card">
+        <div class="eco-head" style="margin-bottom:16px;">
+          <div class="eco-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          </div>
+          <div class="eco-title">Multilingual</div>
+        </div>
+        <div class="eco-feats">
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>Entire site translated — any language</div>
+          <div class="ef"><svg class="ck" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>AI agents communicate in all languages</div>
+        </div>
+        <div class="eco-tagline">Global from day one.</div>
+      </div>
+    </div>
+
+    <div class="bottom" style="margin-top:16px;">
+      <img src="https://www.devaito.com/public//tenant/tenant9075b507-8538-4d3e-8db8-d7affee7e55b/2025/Jul/i1recqgMXWDBgdIN65SZSemRQmKySIXaUl9Kfar3.webp" class="logo-img" alt="Devaito">
+    </div>
+  </div>
+  <div class="pag"><b></b><b></b><b></b><b></b><b></b><b></b><b class="on"></b><b></b></div>
+  <span class="snum">7 / 8</span>
+</div></div>
+
+<!-- ============================================================
+     SLIDE 8 — CTA
+     ============================================================ -->
+<div class="wrap" data-n="Slide 8 · CTA">
+<div class="s bg1">
+  <div class="glow-br"></div>
+  <div class="glow-tr" style="opacity:.7;"></div>
+  <div class="wm" style="font-size:165px;top:5%;right:-7%;transform:rotate(4deg);">ALL OF IT</div>
+  <div class="wm" style="font-size:120px;bottom:18%;left:-2%;transform:rotate(-3deg);">ONE PLATFORM</div>
+
+  <div class="c">
+    <div>
+      <div class="tag">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span class="tag-text">The Full Stack</span>
+      </div>
+    </div>
+
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:22px;">
+      <!-- Pills -->
+      <div class="pill-stack">
+        <span class="list-pill">Site</span>
+        <span class="list-pill">Admin</span>
+        <span class="list-pill">Products</span>
+        <span class="list-pill">Branding</span>
+        <span class="list-pill">App</span>
+        <span class="list-pill">Marketing</span>
+        <span class="list-pill">Sales</span>
+        <span class="list-pill">Support</span>
+        <span class="list-pill">3D</span>
+        <span class="list-pill">Video</span>
+        <span class="list-pill">SEO</span>
+        <span class="list-pill">Multilingual</span>
+      </div>
+
+      <!-- Value prop box -->
+      <div style="padding:28px 36px;border-radius:20px;background:rgba(71,42,242,.05);border:1.5px solid rgba(71,42,242,.14);">
+        <div style="font-family:'Inter',sans-serif;font-size:30px;font-weight:700;color:var(--purple);">All of it. One platform. Zero code.</div>
+      </div>
+
+      <!-- Divider -->
+      <div style="width:90px;height:3px;background:rgba(71,42,242,.15);border-radius:2px;"></div>
+
+      <!-- Big CTA headline -->
+      <div style="font-family:'Poppins',sans-serif;font-weight:900;font-size:76px;line-height:.9;letter-spacing:-.04em;color:var(--dark);">
+        Stop assembling.<br><span style="color:var(--purple);">Start selling.</span>
+      </div>
+
+      <!-- CTA button -->
+      <div>
+        <div class="cta-bar">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>devaito.com · 7 days free</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <img src="https://www.devaito.com/public//tenant/tenant9075b507-8538-4d3e-8db8-d7affee7e55b/2025/Jul/i1recqgMXWDBgdIN65SZSemRQmKySIXaUl9Kfar3.webp" class="logo-img" alt="Devaito">
+    </div>
+  </div>
+  <div class="pag"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b class="on"></b></div>
+  <span class="snum">8 / 8</span>
+</div></div>
+
+</body>
+</html>

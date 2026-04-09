@@ -1,9 +1,11 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarDays, ChevronLeft, ChevronRight, Clock, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Clock, Film, Images, Send, Sparkles, Trash2, X } from "lucide-react";
 import { appClient } from "@/api/appClient";
 import PlatformBadge from "@/components/ui/PlatformBadge";
 import PostForm from "@/components/post/PostForm";
+import HtmlToPngTool from "@/components/post/HtmlToPngTool";
+import CarouselExportButton from "@/components/post/CarouselExportButton";
 import FacebookSim from "@/components/simulation/FacebookSim";
 import InstagramSim from "@/components/simulation/InstagramSim";
 import TwitterSim from "@/components/simulation/TwitterSim";
@@ -67,9 +69,13 @@ export default function Studio() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isDiscardConfirmOpen, setIsDiscardConfirmOpen] = useState(false);
   const [selectedCreateFormat, setSelectedCreateFormat] = useState("");
-  const [createFlowMode, setCreateFlowMode] = useState("post");
+  const [createFlowMode, setCreateFlowMode] = useState("");
+  const [pendingShortcut, setPendingShortcut] = useState(null);
+  const [pickedMediaFile, setPickedMediaFile] = useState(null);
+  const [pickedMediaNonce, setPickedMediaNonce] = useState(0);
   const [currentMonth, setCurrentMonth] = useState(new Date());
   const [selectedDate, setSelectedDate] = useState(new Date());
+  const shortcutFileInputRef = useRef(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -88,6 +94,43 @@ export default function Studio() {
       value: formatValue,
       label: getFormatConfig(formatValue).label,
     }));
+  }, [activePlatform]);
+
+  const createFormatShortcuts = useMemo(() => {
+    const allowed = new Set(getAllowedFormats([activePlatform]));
+    const shortcuts = [];
+
+    const photoVideoValue = ["image", "video", "standard", "square_1_1", "portrait_4_5", "story"].find((value) => allowed.has(value));
+    if (photoVideoValue) {
+      shortcuts.push({
+        id: "photo-video",
+        label: "Photo/Video",
+        value: photoVideoValue,
+        icon: Images,
+      });
+    }
+
+    const carouselValue = ["carousel", "instagram_carousel"].find((value) => allowed.has(value));
+    if (carouselValue) {
+      shortcuts.push({
+        id: "carousel",
+        label: "Carrousel",
+        value: carouselValue,
+        icon: CalendarDays,
+      });
+    }
+
+    const reelValue = ["reel", "vertical_9_16"].find((value) => allowed.has(value));
+    if (reelValue) {
+      shortcuts.push({
+        id: "reel",
+        label: "Reel",
+        value: reelValue,
+        icon: Film,
+      });
+    }
+
+    return shortcuts;
   }, [activePlatform]);
 
   const filteredPostsByStatus = useMemo(() => {
@@ -301,6 +344,37 @@ Retourne un JSON avec:
 
   const getFormatMeta = (post) => FORMAT_META[post.post_format || "standard"] || FORMAT_META.standard;
 
+  const triggerShortcutPicker = (formatShortcut) => {
+    // Pour les carousels, rester sur la page principale (pas de popup)
+    if (formatShortcut.value === "carousel" || formatShortcut.value === "instagram_carousel") {
+      setCreateFlowMode("post");
+      setSelectedCreateFormat(formatShortcut.value);
+      setIsModalOpen(false);
+      return;
+    }
+
+    // Pour les autres formats (photo, video, reel), demander la sélection d'un fichier
+    setPendingShortcut(formatShortcut);
+    if (shortcutFileInputRef.current) {
+      shortcutFileInputRef.current.value = "";
+      shortcutFileInputRef.current.click();
+    }
+  };
+
+  const handleShortcutFileChange = (event) => {
+    const file = event.target.files?.[0];
+    if (!file || !pendingShortcut) {
+      return;
+    }
+
+    setSelectedCreateFormat(pendingShortcut.value);
+    setPickedMediaFile(file);
+    setPickedMediaNonce((prev) => prev + 1);
+    setIsModalOpen(true);
+    setPendingShortcut(null);
+    event.target.value = "";
+  };
+
   const handleModalBackdropClick = (event) => {
     if (event.target !== event.currentTarget) {
       return;
@@ -349,58 +423,138 @@ Retourne un JSON avec:
         <div className="mx-auto max-w-5xl px-1">
           <div className="space-y-4 text-center">
             <div>
-              <h3 className="text-sm font-bold text-foreground">Choisissez le type de post</h3>
+              <h3 className="text-sm font-bold text-foreground">Choisissez le mode de creation</h3>
               <p className="text-xs text-muted-foreground">Plateforme active: {activePlatform}</p>
             </div>
 
             <div className="flex flex-wrap justify-center gap-2">
-              {platformCreateFormats.map((formatOption) => (
-                <button
-                  key={formatOption.value}
-                  type="button"
-                  onClick={() => setSelectedCreateFormat(formatOption.value)}
-                  className={[
-                    "rounded-xl border px-3 py-1.5 text-xs font-semibold transition-all",
-                    selectedCreateFormat === formatOption.value
-                      ? "border-primary bg-primary text-white shadow-sm"
-                      : "border-border bg-muted/30 text-foreground hover:border-primary/50",
-                  ].join(" ")}
-                >
-                  {formatOption.label}
-                </button>
-              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateFlowMode("post");
+                  setSelectedCreateFormat("");
+                }}
+                className={[
+                  "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                  createFlowMode === "post"
+                    ? "border-primary/40 bg-primary/10 text-primary"
+                    : "border-border bg-muted/30 text-foreground hover:border-primary/40",
+                ].join(" ")}
+              >
+                Post unique
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setCreateFlowMode("strategy");
+                  setSelectedCreateFormat("");
+                }}
+                className={[
+                  "inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",
+                  createFlowMode === "strategy"
+                    ? "border-amber-300 bg-amber-50 text-amber-700"
+                    : "border-border bg-muted/30 text-foreground hover:border-amber-300",
+                ].join(" ")}
+              >
+                Strategie
+              </button>
             </div>
 
-            {selectedCreateFormat && (
-              <div className="mx-auto w-full max-w-xl rounded-xl border border-border bg-transparent p-3 shadow-sm">
-                <p className="mb-2 text-sm font-semibold text-foreground">Choisissez le mode de création</p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCreateFlowMode("post");
-                      setIsModalOpen(true);
-                    }}
-                    className="inline-flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/20"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Post unique
-                  </button>
+            {createFlowMode && (
+              <div className="mx-auto w-full max-w-4xl space-y-3">
+                <div className="rounded-2xl border border-border bg-card px-3 py-3 shadow-sm">
+                  <input
+                    ref={shortcutFileInputRef}
+                    type="file"
+                    accept={
+                      pendingShortcut?.id === "reel"
+                        ? "video/*"
+                        : "image/*,video/*"
+                    }
+                    className="hidden"
+                    onChange={handleShortcutFileChange}
+                  />
+                  <div className="flex items-center gap-3 rounded-xl bg-muted/50 px-3 py-2">
+                    <div className="h-10 w-10 shrink-0 rounded-full bg-black" />
+                    <input
+                      type="text"
+                      placeholder="Description de votre poste ..."
+                      className="flex-1 rounded-full border border-border bg-muted px-4 py-2 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+                    />
+                    <div className="flex items-center gap-2 pl-1">
+                      {createFormatShortcuts.map((formatShortcut) => {
+                        const Icon = formatShortcut.icon;
+                        const isSelected = selectedCreateFormat === formatShortcut.value;
+                        return (
+                          <button
+                            key={formatShortcut.id}
+                            type="button"
+                            onClick={() => triggerShortcutPicker(formatShortcut)}
+                            className="group relative"
+                          >
+                            <span
+                              className={[
+                                "flex h-9 w-9 items-center justify-center rounded-lg border transition-all",
+                                isSelected
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-primary",
+                              ].join(" ")}
+                            >
+                              <Icon className="h-5 w-5" />
+                            </span>
+                            <span className="pointer-events-none absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-1 text-[10px] font-semibold text-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+                              {formatShortcut.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
 
+                <div className="flex justify-center">
                   <button
                     type="button"
                     onClick={() => {
-                      setCreateFlowMode("strategy");
+                      const defaultFormat = createFormatShortcuts[0]?.value || platformCreateFormats[0]?.value || "image";
+                      setCreateFlowMode("post");
+                      setSelectedCreateFormat(defaultFormat);
                       setIsModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700 transition-colors hover:bg-amber-100"
+                    className="inline-flex items-center gap-2 rounded-xl border border-primary/35 bg-primary/10 px-4 py-2 text-xs font-semibold text-primary transition-all hover:bg-primary/20"
                   >
-                    <CalendarDays className="h-4 w-4" />
-                    Strategie
+                    <Sparkles className="h-4 w-4" />
+                    Generer avec AI
                   </button>
                 </div>
+
+                {createFormatShortcuts.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Aucun format photo, carrousel ou reel disponible pour cette plateforme.
+                  </p>
+                )}
+
+                {(selectedCreateFormat === "carousel" || selectedCreateFormat === "instagram_carousel") ? (
+                  <CarouselExportButton
+                    platforms={[activePlatform]}
+                    postFormat={selectedCreateFormat}
+                    onQueued={() => {
+                      setIsModalOpen(false);
+                      setMode("simulation");
+                      setStatusFilter("queue");
+                    }}
+                  />
+                ) : (
+                  <HtmlToPngTool platforms={[activePlatform]} postFormat={selectedCreateFormat || (createFormatShortcuts[0]?.value || "image")} />
+                )}
               </div>
             )}
+
+            {!createFlowMode && (
+              <p className="text-xs text-muted-foreground">Selectionnez un mode pour afficher les options de creation.</p>
+            )}
+
           </div>
         </div>
 
@@ -628,21 +782,35 @@ Retourne un JSON avec:
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <PostForm
-              key={`${activePlatform}-${selectedCreateFormat}-${createFlowMode}`}
-              initialPlatforms={[activePlatform]}
-              lockPlatforms
-              initialPostFormat={selectedCreateFormat || (platformCreateFormats[0]?.value || "image")}
-              hideFormatSelector
-              initialStrategyMode={createFlowMode === "strategy"}
-              lockStrategyMode
-              hideStrategySelector
-              onSuccess={() => {
-                setIsModalOpen(false);
-                setMode("simulation");
-                setStatusFilter("queue");
-              }}
-            />
+            
+            {(selectedCreateFormat === "carousel" || selectedCreateFormat === "instagram_carousel") ? (
+              <CarouselExportButton
+                platforms={[activePlatform]}
+                postFormat={selectedCreateFormat}
+                onQueued={() => {
+                  setIsModalOpen(false);
+                  setMode("simulation");
+                  setStatusFilter("queue");
+                }}
+              />
+            ) : (
+              <PostForm
+                key={`${activePlatform}-${selectedCreateFormat}-${createFlowMode}-${pickedMediaNonce}`}
+                initialPlatforms={[activePlatform]}
+                lockPlatforms
+                initialPostFormat={selectedCreateFormat || (createFormatShortcuts[0]?.value || platformCreateFormats[0]?.value || "image")}
+                initialMediaFile={pickedMediaFile}
+                hideFormatSelector
+                initialStrategyMode={createFlowMode === "strategy"}
+                lockStrategyMode
+                hideStrategySelector
+                onSuccess={() => {
+                  setIsModalOpen(false);
+                  setMode("simulation");
+                  setStatusFilter("queue");
+                }}
+              />
+            )}
           </div>
         </div>
       )}

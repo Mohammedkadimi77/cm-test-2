@@ -69,7 +69,7 @@ export default function FacebookSim({ post }) {
 
       {/* Media */}
       {(slides.length > 0 || images.length > 0) && (
-        <div className="relative">
+        <div className="relative group bg-gradient-to-br from-gray-100 to-gray-200 overflow-hidden">
           {slides.length > 0 ? (
             <>
               {slides[carouselIdx]?.image_url && (
@@ -79,26 +79,33 @@ export default function FacebookSim({ post }) {
                   className={isPortraitFormat ? "w-full aspect-[9/16] object-cover" : "w-full aspect-square object-cover"}
                 />
               )}
+              <div className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-gray-300/50" />
               {slides.length > 1 && (
                 <>
-                  <button onClick={() => setCarouselIdx(Math.max(0, carouselIdx - 1))} disabled={carouselIdx === 0} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center disabled:opacity-30">
-                    <ChevronLeft className="w-4 h-4 text-white" />
+                  <button onClick={() => setCarouselIdx(Math.max(0, carouselIdx - 1))} disabled={carouselIdx === 0} className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 flex items-center justify-center disabled:opacity-30 hover:bg-white shadow-md transition-all">
+                    <ChevronLeft className="w-4 h-4 text-gray-900" />
                   </button>
-                  <button onClick={() => setCarouselIdx(Math.min(slides.length - 1, carouselIdx + 1))} disabled={carouselIdx === slides.length - 1} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-black/50 flex items-center justify-center disabled:opacity-30">
-                    <ChevronRight className="w-4 h-4 text-white" />
+                  <button onClick={() => setCarouselIdx(Math.min(slides.length - 1, carouselIdx + 1))} disabled={carouselIdx === slides.length - 1} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/85 flex items-center justify-center disabled:opacity-30 hover:bg-white shadow-md transition-all">
+                    <ChevronRight className="w-4 h-4 text-gray-900" />
                   </button>
-                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1">
-                    {slides.map((_, i) => <div key={i} className={`w-2 h-2 rounded-full ${i === carouselIdx ? "bg-white" : "bg-white/50"}`} />)}
+                  <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-1 px-2 py-1 bg-black/30 rounded-full backdrop-blur-sm">
+                    {slides.map((_, i) => <div key={i} className={`w-1.5 h-1.5 rounded-full transition-all ${i === carouselIdx ? "bg-blue-400 w-3" : "bg-white/60"}`} />)}
+                  </div>
+                  <div className="absolute top-3 right-3 bg-black/50 px-2 py-1 rounded-full text-[11px] font-semibold text-white backdrop-blur-sm">
+                    {carouselIdx + 1}/{slides.length}
                   </div>
                 </>
               )}
             </>
           ) : images.length > 0 && (
-            <img
-              src={images[0]}
-              alt=""
-              className={isPortraitFormat ? "w-full aspect-[9/16] object-cover" : "w-full aspect-video object-cover"}
-            />
+            <>
+              <img
+                src={images[0]}
+                alt=""
+                className={isPortraitFormat ? "w-full aspect-[9/16] object-cover" : "w-full aspect-video object-cover"}
+              />
+              <div className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-gray-300/50" />
+            </>
           )}
         </div>
       )}
